@@ -89,6 +89,8 @@ class TrackerExchange(unittest.TestCase):
     def test_structured_columns_survive_native_round_trip(self):
         self.save()
         tabs = sheet.encode_native(self.saved)
+        self.assertEqual(tabs["Review"][2][4].split(" · order ")[1],
+                         "1x7216530948,8x3465012,1x201,1x,1x10,1x4205613,1x3165024,1x10,1x01")
         self.assertEqual(tabs["Inventory"][0][-2:], ["authority", "consent"])
         subjects = {r[0]: r for r in tabs["Inventory"][1:]}
         self.assertEqual(subjects["A"][-2:], ["confirmed", "confirmed"])
@@ -118,6 +120,13 @@ class TrackerExchange(unittest.TestCase):
                 self.assertEqual(tabs["Inventory"][0], "id kind label owner access state".split())
                 self.assertEqual(tabs["Answers"][0], "id state note".split())
                 self.assertEqual(tabs["History"][0], "id date state source note".split())
+                self.assertEqual(tabs["Review"][2][4].split(" · order ")[1],
+                                 "1x7216530948,8x12430,1x201,1x,1x10,1x23401,1x10432,1x10,1x01")
+                changed = copy.deepcopy(tabs)
+                changed["Review"].insert(2, ["", "", "", "Resume", "Which reply?"])
+                with self.assertRaises(ValueError):
+                    self.restore(changed)
+                self.assertFalse(self.output.exists())
                 self.restore(tabs)
                 self.compare_pairs()
                 tabs["Review"][1][0] = 4
@@ -165,6 +174,85 @@ class TrackerExchange(unittest.TestCase):
         self.assertEqual(len(tabs["Plan"]), 1)
         self.restore(tabs)
         self.compare_pairs()
+
+    def test_handoff_rows_preserve_order_and_bytes_across_receipt_chunks(self):
+        self.case["history"] *= 65
+        self.case["handoff"] = dict(inbox=[
+            ["2026-05-10", "home", "  Unclear which person the letter concerns.  "],
+            ["2026-05-18", "T", "Reply mentions a café but no provider."],
+        ], next="Which provider sent the reply?")
+        self.case = dict(reversed(list(self.case.items())))
+        self.save()
+        tabs = sheet.encode_native(self.saved)
+        self.assertEqual(list(tabs), list(sheet.HEADERS))
+        rows = tabs["Review"]
+        self.assertEqual(rows[2:5], [
+            ["", "", "", "Resume", "Which provider sent the reply?"],
+            ["", "", "", "Inbox 2026-05-10 home", "  Unclear which person the letter concerns.  "],
+            ["", "", "", "Inbox 2026-05-18 T", "Reply mentions a café but no provider."],
+        ])
+        self.assertTrue(rows[5][4].startswith("case.json SHA-256 "))
+        self.assertGreater(len(rows), 6)
+        self.assertTrue(all(not any(row[:4]) and len(row[4]) <= 600 for row in rows[5:]))
+        self.assertEqual(len(tabs["History"]), len(self.case["history"]) + 1)
+        self.restore(tabs)
+        self.compare_pairs()
+
+    def test_paused_intake_with_partial_or_empty_handoff(self):
+        for i, (question, inbox, labels) in enumerate((
+            ("Which device is in use?", [], ["Resume"]),
+            (None, [["2026-05-12", "home", "Unattributed reply."]], ["Inbox 2026-05-12 home"]),
+            (None, [], []),
+        )):
+            with self.subTest(labels=labels):
+                self.saved = self.base / f"pause{i}"
+                self.output = self.base / f"restored{i}"
+                self.case = r.blank()
+                self.case.update(date="2026-05-01", handoff=dict(next=question, inbox=inbox))
+                tabs = self.save()
+                self.assertEqual([row[3] for row in tabs["Review"][2:]], labels + [""])
+                self.assertEqual(len(tabs["Plan"]), 1)
+                self.restore(tabs)
+                self.compare_pairs()
+
+    def test_reject_edited_handoff_and_field_order(self):
+        self.case["handoff"] = dict(next="Which provider replied?", inbox=[
+            ["2026-05-10", "home", "Unattributed reply."],
+        ])
+        original = self.save()
+        prefix, order = original["Review"][-1][4].split(" · order ")
+        for row, col, value in (
+            (2, 4, "Which provider should we call?"),
+            (2, 4, "  =1+1"),
+            (2, 3, "Continue"),
+            (3, 0, 4),
+            (3, 3, "Inbox 2026-05-10 T"),
+            (3, 3, "Inbox 2026-05-11 home"),
+            (3, 4, "Different reply."),
+            (3, 4, "+1+1"),
+            (-1, 4, prefix + " · order " + order.replace("a", "0")),
+        ):
+            with self.subTest(row=row, col=col, value=value):
+                tabs = copy.deepcopy(original)
+                tabs["Review"][row][col] = value
+                with self.assertRaises(ValueError):
+                    self.restore(tabs)
+                self.assertFalse(self.output.exists())
+        for change in (lambda rows: rows.pop(2), lambda rows: rows.pop(3),
+                       lambda rows: rows.insert(2, rows[2]), lambda rows: rows.insert(4, rows[3]),
+                       lambda rows: rows.append(rows.pop(2)), lambda rows: rows.pop()):
+            tabs = copy.deepcopy(original)
+            change(tabs["Review"])
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.restore(tabs)
+            self.assertFalse(self.output.exists())
+
+    def test_no_formula_like_handoff_export(self):
+        self.case["visits"].append(dict(through=2, date="2026-05-21"))
+        for question, summary in (("  =1+1?", "Unknown sender."), ("Which reply?", "  -1+1")):
+            self.case["handoff"] = dict(next=question, inbox=[["2026-05-10", "home", summary]])
+            with self.subTest(question=question), self.assertRaises(ValueError):
+                sheet.tables(self.case)
 
     def test_native_numbers_only_in_integer_fields(self):
         tabs = self.save()

@@ -30,6 +30,22 @@ The interview tracks [each protection](skills/secure-my-life/references/account-
 
 For example, a broker may confirm a lock on full outgoing transfers while a partial transfer inquiry is still waiting for a reply. You can follow up on that request and check alerts independently. Each result has its own evidence and review date or trigger. The interview also covers Login.gov and ID.me separately from government services, IRS permissions, card enrollments in digital wallets and financial app access.
 
+## Switch between phone and computer
+
+Say **“I'm switching devices. Save where we stopped.”** On the next device, open the same private conversation and say **“Continue here.”** This works in either direction when the app syncs the chat. In [ChatGPT](https://help.openai.com/en/articles/20001723-using-the-new-experience-in-the-chatgpt-mobile-app), use the same account and workspace. Local files and tools can differ between devices.
+
+If you're opening a new conversation, use the easiest [handoff](skills/secure-my-life/references/handoff.md) available.
+
+| What you have | How to continue |
+|---|---|
+| A private spreadsheet or private GitHub history | Ask the assistant to reopen the same verified tracker and check for newer edits. |
+| A local save and a compatible assistant on both devices | Ask for a transfer file. Move the single **Continue.json** privately and paste the separate save sentence into the new chat. The file is unencrypted and contains the review. The sentence alone cannot retrieve it. |
+| Chat only | Ask for a short, copyable handoff. Paste it in the new private chat. It carries your stopping point and selected facts. A partial summary cannot restore a complete history. |
+
+The **inbox** is a list of unresolved replies inside your private review. If the broker told you “transfers are covered,” the next assistant can remember that wording and ask which transfers the broker meant. Neither transfer check is marked complete. The inbox has no connection to email.
+
+Use the updated package at both ends when saving a question or inbox. Earlier version 4 records still open. The receiving assistant checks privacy and scope again. Prior approval to change settings never travels with a save.
+
 ## Pick up where you left off
 
 Version 4 records **who has authority, whose consent is current, what was checked and what evidence was found** in separate fields. A skipped question stays open. A real attempt without a clear result creates a follow-up. A receipt alone never verifies a protection.
@@ -85,4 +101,4 @@ Keep household records outside this software repository and the installed skill 
 
 ## Maintainers
 
-Run `python3 -B -m unittest discover -s tests -v` at the repository root. After changing a packaged file, rebuild the upload package with `python3 -B package_skill.py` before running the tests. The tests use synthetic inputs. To replay six months of visits, run `python3 -B tests/six_months.py /absolute/path/to/downloads/secure-my-life.zip /absolute/path/to/new-results` using a trusted build and a new output directory outside Git. Each visit starts a new process using the last checkpoint. To rehearse two devices and a stale write using only local Git, run `python3 -B tests/git_trial.py /absolute/path/to/new-results/2026-*` in a shell that expands the dated folders in order. For conversational checks, try [the evaluation scenarios](tests/scenarios.md) in fresh sessions without live accounts. Never attach real case files or unredacted screenshots to a bug report.
+Run `python3 -B -m unittest discover -s tests -v` at the repository root. After changing a packaged file, rebuild the upload package with `python3 -B package_skill.py` before running the tests. The tests use synthetic inputs. To replay six months of visits, run `python3 -B tests/six_months.py /absolute/path/to/downloads/secure-my-life.zip /absolute/path/to/new-results` using a trusted build and a new output directory outside Git. Each visit starts a new process using the last checkpoint. To rehearse two devices and a stale write using only local Git, run `python3 -B tests/git_trial.py /absolute/path/to/new-results/2026-*` in a shell that expands the dated folders in order. To simulate a phone-to-computer round trip with a fresh copy on each device, run `python3 -B tests/device_transfer.py /absolute/path/to/downloads/secure-my-life.zip /absolute/path/to/new-results` after the six-month replay. For conversational checks, try [the evaluation scenarios](tests/scenarios.md) in fresh sessions without live accounts. Never attach real case files or unredacted screenshots to a bug report.

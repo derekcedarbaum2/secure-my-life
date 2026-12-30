@@ -161,7 +161,7 @@ def scope_pending(data):
 
 
 def inventory(data):
-    need(isinstance(data, dict) and data.keys() - {"visits"} == blank().keys()
+    need(isinstance(data, dict) and data.keys() - {"visits", "handoff"} == blank().keys()
          and type(data["version"]) is int and data["version"] in (*LEGACY, VERSION),
          "Expected a supported interview version.")
     for field in ["subjects", "answers", "work", "extra", "totals"]:
@@ -201,6 +201,34 @@ def inventory(data):
         if n != sum(v["kind"] == kind for v in subjects.values()):
             missing.append("Confirm count and reconcile inventory for " + kind)
     return missing
+
+
+def handoff_text(text):
+    safe_text(text)
+    need(not text.lstrip().startswith(("=", "+", "-", "@")) and len(text.strip()) >= 3,
+         "Use a short, plain-text question or summary.")
+
+
+def validate_handoff(data):
+    """A bookmark and unmatched replies are context only, never answers or events."""
+    if "handoff" not in data:
+        return
+    note = data["handoff"]
+    need(data["version"] == 4 and isinstance(note, dict) and set(note) == {"next", "inbox"}
+         and isinstance(note["inbox"], list), "Check the handoff format.")
+    if note["next"] is not None:
+        handoff_text(note["next"])
+    seen = set()
+    for row in note["inbox"]:
+        need(isinstance(row, list) and len(row) == 3, "Check the inbox row.")
+        stamp, alias, summary = row
+        need(day(stamp) >= day(data["date"]), "Use the date the note was recorded.")
+        need(isinstance(alias, str) and (alias == "home" or
+             data["subjects"].get(alias, {}).get("access") in {"self", "authorized", "guardian", "managed"}),
+             "Use an in-scope alias for the inbox.")
+        handoff_text(summary)
+        need(tuple(row) not in seen, "Keep only one copy of a pending reply.")
+        seen.add(tuple(row))
 
 
 def questions(data):
@@ -425,6 +453,7 @@ def validate_check(state, attempt, evidence, *, historical=False):
 
 def review(data):
     missing = inventory(data)
+    validate_handoff(data)
     qs = questions(data)
     answers, work = data["answers"], data["work"]
     need(set(answers) <= qs.keys() and set(work) <= answers.keys(),
@@ -687,7 +716,8 @@ def check_date(data, as_of):
     today = day(as_of)
     visits = data.get("visits", [])
     need(day(data["date"]) <= today and (not visits or day(visits[-1]["date"]) <= today)
-         and all(day(event["date"]) <= today for event in data["history"]),
+         and all(day(event["date"]) <= today for event in data["history"])
+         and all(day(row[0]) <= today for row in data.get("handoff", {}).get("inbox", [])),
          "Check the local date. The record contains later evidence or a later visit.")
     return today
 
@@ -818,12 +848,45 @@ def subject_view(data, rows, subject):
             print("  - Checked · {proof}".format(**row))
 
 
+def show_handoff(data, subject=None):
+    if "handoff" not in data or scope_pending(data):
+        return
+    note = data["handoff"]
+    if subject is None and note["next"]:
+        print("Saved question ·", note["next"])
+    for stamp, alias, summary in note["inbox"]:
+        if subject is None or alias == subject:
+            print("Unmatched reply · unverified ·", stamp, "·", alias, "·", summary)
+
+
+def brief_resume(data, as_of, missing):
+    """A phone-sized starting point. Keep private notes out of the preview."""
+    if scope_pending(data):
+        print("Reconfirm current scope before resuming. No changes authorized.")
+        return
+    check_date(data, as_of)
+    note = data.get("handoff", {})
+    visits = data.get("visits", [])
+    label = "Last save " + visits[-1]["date"] if visits else "Working copy"
+    print(label, "· no changes authorized")
+    print("Unmatched replies ·", len(note.get("inbox", [])))
+    if missing:
+        print("Interview in progress ·", note.get("next") or missing[0])
+        return
+    rows = progress(data, as_of)
+    print("Due or overdue ·", sum(row["timing"] in DUE for row in rows),
+          "· Waiting ·", sum(row["queue"] == "Waiting" for row in rows),
+          "· Blocked ·", sum(row["queue"] == "Blocked" for row in rows))
+    print("Saved question ·", note.get("next") or "What changed since the last visit?")
+
+
 def resume(data, as_of, minutes=None, subject=None):
     rows = progress(data, as_of)
     if subject is not None:
         need(subject in data["subjects"] or subject == "home", "Use an exact inventory alias or home.")
     visits, events = data.get("visits", []), data["history"]
     print("# Check-in · " + as_of + " · no actions authorized")
+    show_handoff(data, subject)
     if subject is not None:
         if visits:
             print("\nLast save · " + visits[-1]["date"])
@@ -882,17 +945,25 @@ def csv_copy(rows, data):
 
 
 def save_copy(folder, data, csv_bytes=None):
-    if folder.exists() or folder.is_symlink():
-        raise FileExistsError("Choose a new private output directory.")
     files = {"case.json": serialized(data)}
     if csv_bytes is not None:
         files["Progress.csv"] = csv_bytes
+    write_files(folder, files)
+
+
+def write_files(folder, files):
+    if folder.exists() or folder.is_symlink():
+        raise FileExistsError("Choose a new private output directory.")
+    need(set(files) in ({"case.json"}, {"case.json", "Progress.csv"}, {"Continue.json"}),
+         "Use a supported private output format.")
     # Only expose a new revision once all of its files have passed readback.
     stage = Path(tempfile.mkdtemp(dir=folder.parent, prefix=STAGING_PREFIX))
     try:
         for name, body in files.items():
             target = stage / name
             with target.open("xb") as f:
+                if os.name == "posix":
+                    os.fchmod(f.fileno(), 0o600)
                 f.write(body)
                 f.flush()
                 os.fsync(f.fileno())
@@ -926,24 +997,35 @@ def checkpoint(data, output, as_of, intake=False):
     save_copy(output, saved, intake_receipt(saved) if intake else csv_copy(rows, saved))
 
 
-def restore(data, folder, output):
-    need({f.name for f in folder.iterdir()} == {"case.json", "Progress.csv"},
-         "Stage only case.json and Progress.csv from one revision.")
-    csv_file = folder / "Progress.csv"
-    need(csv_file.is_file() and not csv_file.is_symlink() and data.get("visits"),
-         "Use a complete checkpoint with a regular CSV.")
+def checkpoint_csv(data):
+    """Validate a saved visit and reproduce its view without creating a visit."""
     _, missing, _ = review(data)
+    need(data.get("visits"), "Use a completed save.")
     last = data["visits"][-1]
     need(last["through"] == len(data["history"]), "The record contains unsaved events.")
-    need((folder / "case.json").read_bytes() == serialized(data),
-         "Record encoding or contents changed. Use the unchanged checkpoint pair.")
+    if "handoff" in data:
+        check_date(data, last["date"])
     if missing:
         need(not data["confirmed"], "Resolve conflicting intake confirmation.")
-        expected = intake_receipt(data)
-    else:
-        expected = csv_copy(progress(data, last["date"]), data)
+        return intake_receipt(data)
+    return csv_copy(progress(data, last["date"]), data)
+
+
+def checked_pair(data, folder):
+    need({f.name for f in folder.iterdir()} == {"case.json", "Progress.csv"},
+         "Stage only case.json and Progress.csv from one revision.")
+    source, csv_file = folder / "case.json", folder / "Progress.csv"
+    need(all(f.is_file() and not f.is_symlink() for f in (source, csv_file)),
+         "Use a complete checkpoint with two regular files.")
+    expected = checkpoint_csv(data)
+    need(source.read_bytes() == serialized(data),
+         "Record encoding or contents changed. Use the unchanged checkpoint pair.")
     need(csv_file.read_bytes() == expected,
          "CSV differs from the record. Reconcile edits and revision before restoring.")
+
+
+def restore(data, folder, output):
+    checked_pair(data, folder)
     save_copy(output, data)
 
 
@@ -992,7 +1074,10 @@ def main():
     parser.add_argument("--as-of", help="Local check-in date YYYY-MM-DD (defaults to today)")
     parser.add_argument("--minutes", type=int, help="Time available for one next step on resume")
     parser.add_argument("--subject", help="Show one alias and its evidence on resume")
+    parser.add_argument("--brief", action="store_true", help="Show the stopping point without a full ledger.")
     args = parser.parse_args()
+    need(not args.brief or (args.operation == "resume" and args.subject is None and args.minutes is None),
+         "Use --brief with resume and no other view filters.")
     need(args.subject is None or (args.operation == "resume" and args.minutes is None),
          "Use --subject on resume without --minutes.")
     need(args.minutes is None or (args.operation == "resume" and args.minutes > 0),
@@ -1031,14 +1116,20 @@ def main():
         print("Required rows present. Verify the meaning of each answer before presenting a plan.")
     elif args.operation == "resume":
         _, missing, _ = review(data)
+        if args.brief:
+            brief_resume(data, as_of, missing)
+            sys.exit(2 if missing else 0)
         if missing:
-            if data.get("visits") and not scope_pending(data):
+            if "handoff" in data and not scope_pending(data):
+                check_date(data, as_of)
+                show_handoff(data, args.subject)
+            if data.get("visits") and not scope_pending(data) and not args.subject:
                 today = check_date(data, as_of)
                 for key, item in data["work"].items():
                     stamp = item.get("review", "")
                     if timing(stamp, today) in DUE:
                         print("Prior review date to reconcile ·", key, stamp)
-            print("Intake incomplete. Resume with one missing detail from", missing[0])
+            print("Intake incomplete.", missing[0])
             sys.exit(2)
         resume(data, as_of, args.minutes, args.subject)
     elif args.operation in {"checkpoint", "pause"}:

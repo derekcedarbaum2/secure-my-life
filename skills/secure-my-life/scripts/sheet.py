@@ -29,6 +29,7 @@ HEADERS = {
 OBJECT_TABS = (("Inventory", "subjects"), ("Work", "work"))
 LIST_TABS = (("Extra", "extra"), ("Answers", "answers"))
 INTEGER_COLUMNS = {"Review": 0, "Totals": 1, "Visits": 1}
+ORDER_DIGITS = "0123456789a"  # A v4 checkpoint with a handoff has eleven root keys.
 
 
 def headers_for(version):
@@ -45,15 +46,16 @@ def objects(data):
     yield from data["work"].values()
     yield from data["history"]
     yield from data["visits"]
+    if "handoff" in data:
+        yield data["handoff"]
 
 
 def receipt(data):
-    # Each version has at most ten keys per fixed-column object. Record each
-    # permutation as digit indexes into sorted keys, grouping consecutive repeats.
+    # Use one digit per sorted key index, preserving the original ten-key codes.
     def order(obj):
         keys = sorted(obj)
-        need(len(keys) <= 10, "Unexpected record version.")
-        return "".join(str(keys.index(k)) for k in obj)
+        need(len(keys) <= len(ORDER_DIGITS), "Unexpected record version.")
+        return "".join(ORDER_DIGITS[keys.index(k)] for k in obj)
 
     runs = [f"{len(list(group))}x{code}" for code, group in groupby(map(order, objects(data)))]
     digest = hashlib.sha256(review.serialized(data)).hexdigest()
@@ -121,6 +123,12 @@ def tables(data):
         prompt = f"{stamp} · {overdue} overdue · {step}"
     tabs["Review"].append([str(data["version"]), data["date"], str(data["confirmed"]).lower(),
                            scope, prompt[:600]])
+    if "handoff" in data:
+        handoff = data["handoff"]
+        if handoff["next"] is not None:
+            tabs["Review"].append(["", "", "", "Resume", handoff["next"]])
+        for date, subject, summary in handoff["inbox"]:
+            tabs["Review"].append(["", "", "", f"Inbox {date} {subject}", summary])
     note = receipt(data)
     for start in range(0, len(note), 600):
         tabs["Review"].append(["", "", "", "", note[start:start + 600]])
@@ -176,12 +184,38 @@ def restore_order(data, note):
         count, code = run.split("x")
         for _ in range(int(count)):
             obj = next(records, None)
-            need(obj is not None and sorted(code) == list(map(str, range(len(obj)))),
+            # A present but empty handoff has no visible rows. Only the root
+            # permutation distinguishes it from an older ten-field v4 record.
+            if obj is data and data["version"] == 4 and len(code) == 11:
+                data.setdefault("handoff", {"next": None, "inbox": []})
+            need(obj is not None and len(code) == len(obj)
+                 and "".join(sorted(code)) == ORDER_DIGITS[:len(obj)],
                  "Invalid field order.")
             items = sorted(obj.items())
             obj.clear()
-            obj.update(items[int(n)] for n in code)
+            obj.update(items[ORDER_DIGITS.index(n)] for n in code)
     need(next(records, None) is None, "Incomplete field order.")
+
+
+def restore_review(data, rows):
+    """Read optional labeled rows before the unlabeled receipt in column E."""
+    handoff = {"next": None, "inbox": []}
+    for index, row in enumerate(rows):
+        label, value = row[3:]
+        if not label:
+            if index:
+                data["handoff"] = handoff
+            restore_order(data, "".join(r[4] for r in rows[index:]))
+            return
+        need(data["version"] == 4 and not any(row[:3]) and value, "Invalid handoff row.")
+        if label == "Resume":
+            need(index == 0, "Check the resume question.")
+            handoff["next"] = value
+        else:
+            kind, date, subject = label.split(" ")
+            need(kind == "Inbox", "Check the inbox label.")
+            handoff["inbox"].append([date, subject, value])
+    raise ValueError("Missing review receipt.")
 
 
 def decode(folder, output):
@@ -201,7 +235,7 @@ def decode(folder, output):
         data[key] = review.unique((ident, values) for ident, *values in rows[tab])
     data["history"] = [dict(zip(headers["History"], row)) for row in rows["History"]]
     data["visits"] = [dict(date=stamp, through=int(n)) for stamp, n in rows["Visits"]]
-    restore_order(data, "".join(row[4] for row in rows["Review"][1:]))
+    restore_review(data, rows["Review"][1:])
     # Recompute the entire snapshot, including the checksum, scope, question
     # and derived plan. Never trust or import a manually edited plan as evidence.
     expected, csv_bytes = tables(data)

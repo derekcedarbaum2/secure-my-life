@@ -38,6 +38,8 @@ Start with the last save date and what actually changed. Distinguish the previou
 
 ## Close each visit
 
+Save the exact next question and any unresolved replies using [Device handoff](handoff.md) before a pause or device switch. A saved reply is context only. Keep it in the same record, even if the owner has no intention of switching today.
+
 - Save incremental updates to the agreed record after each meaningful event, including failed attempts. Compare the starting revision before writing and read back changes. A timestamp alone cannot resolve concurrent edits.
 - For a complete local case run **checkpoint** into a fresh dated folder. Keep the previous snapshot intact. Use the new checkpoint as the latest version. For the next session, **restore** it into a new working folder. If a newer working copy exists, reconcile it first. Never assume the old source was updated. For optional GitHub history verify the same pair at the new commit.
 - For a spreadsheet, use the existing Work, History and Plan tabs. Append visit dates and the last included history row in a separate Visits tab or a private review log. Derive the same return view by comparing review dates to today. Do not sort the event log in place. For chat only, give a short checkpoint and offer a complete private transfer summary for a new chat. Explain that chat history alone may be unavailable.
