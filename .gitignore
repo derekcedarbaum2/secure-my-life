@@ -1,0 +1,23 @@
+# Keep only the distributable code in this repository.
+__pycache__/
+*.py[cod]
+.DS_Store
+.env*
+*.xlsx
+*.csv
+*.zip
+*.pdf
+*.log
+*.json
+*.jsonl
+*.pem
+*.key
+plan.md
+case/
+private/
+reports/
+dist/
+.venv/
+
+!downloads/secure-my-life.zip
+!skills/secure-my-life/assets/tracker.xlsx
