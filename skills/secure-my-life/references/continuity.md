@@ -18,6 +18,14 @@ Use the questions during intake. Reserve checks for bounded, approved batches af
 
 For an adult receiving help, include them in decisions where possible. Ask what assistance they want, what authority exists and whether a limited arrangement would work. Never presume access based on a relationship. If someone may be monitoring or pressuring them, use the [safety branch](incidents.md) first.
 
+## Check who can step in
+
+Ask only the next missing question during intake. Use [extra rows](records.md) for distinct outcomes under the participating owner's alias. Keep a planning-only person limited to their support question. Reserve checks and rehearsals for an approved batch.
+
+- **A helper already handles bills.** Ask “What can the helper do on their own?” For `A.helperScope`, distinguish [informal help sorting bills](https://www.consumerfinance.gov/ask-cfpb/i-would-like-to-be-able-to-have-my-friend-or-family-member-help-with-my-bill-paying-and-banking-what-are-my-options-en-1145/) from provider-approved access. Compare each grant with the owner's wishes and verify its limits, separate sign-in and removal process with the provider. Ask separately who reviews the helper's work. Where safe, arrange independent review of the next statement by the owner or an authorized reviewer. Check [recordkeeping](https://www.consumerfinance.gov/ask-cfpb/what-is-a-fiduciary-en-1769/) with any fiduciary. Revisit when the arrangement changes.
+- **One person handles an essential obligation.** Ask “What would your backup do if the usual phone were missing too?” Trace the [bill](finance.md), funding account, recovery inbox, device and provider contact. Two people relying on the same locked phone still have one point of failure. For `A.billBackup`, identify an independent route the provider accepts. If no backup is available, prepare a question for the provider or counsel before the next due date. Never share credentials.
+- **An estate or trust needs coordination.** Ask “Who would connect the estate representative with the tax preparer?” For `A.estateHandoff`, have the owner privately check the document index, alternate contacts and secure exchange route. Ask counsel to clarify representation and the tax professional to distinguish [final individual and estate income returns](https://www.irs.gov/individuals/file-an-estate-tax-income-tax-return) and check state obligations. Track each unresolved question separately. Confirm who accepted each task and when a reply is expected. Leave determinations and filings to authorized people.
+
 ## Select relevant checks for the plan
 
 - **Beneficiaries.** Ask each owner to review primary and backup beneficiaries where offered on life insurance, retirement plans and accounts with death designations. Check account title and the provider's accepted record after major life changes. Flag missing, conflicting or outdated entries for the provider and counsel. Workplace plans may have [spousal protections](https://www.dol.gov/sites/default/files/EBSA/about-ebsa/our-activities/resource-center/faqs/retirement-plans-and-erisa.pdf). Do not recommend a recipient or change designations.
@@ -28,4 +36,6 @@ For an adult receiving help, include them in decisions where possible. Ask what 
 
 With consent, have the chosen helper explain how they would find the private document index, reach the right office and keep one essential obligation running without the owner's phone. Use a hypothetical obligation. No sign-ins, transactions, uploads or test claims. If a step relies on one missing device, person or inbox, create a backup task.
 
-Distinguish “owner reports document exists,” “helper can locate it,” “provider requirements checked” and “professional review pending.” Never certify legal validity. Revisit after a move, marriage, separation, birth, death, job or provider change, and at a regular review the owner chooses.
+Distinguish “owner reports document exists,” “helper can locate it,” “provider requirements checked” and “professional review pending.” A rehearsal can show where the handoff breaks. It cannot establish authority or legal validity.
+
+Record the result and evidence in dated `history`. If the backup needs an existing delegation, link `A.billBackup` to `Bank.permissions` in `work.requires`. Set `work.review` to an agreed YYYY-MM-DD date for the next rehearsal or earlier follow-up. Reopen affected checks after a failed rehearsal, move, marriage, separation, birth, death, job, helper or provider change.

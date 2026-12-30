@@ -1,6 +1,10 @@
-# Secure My Life
+# Secure My Life — Your AI Personal Risk Officer
 
-A guided security review for US households. Start with the people you look after, the devices you use and the accounts you rely on. Finish the interview before making changes. See everything that needs attention, then approve the work in small batches.
+If you lost your phone tonight, could you still open your email, sign in to your bank and get into your password manager? If a credit bureau said it received your child's paperwork six weeks ago, who would remember to check whether the freeze went through?
+
+Wealthy families can hire a personal risk officer or a family office to connect those dots and follow through. **Secure My Life brings that kind of coordination to a US household.** It interviews you one question at a time, shows the whole ranked plan before any fixes, and keeps track of what worked, who owes you an answer and when to follow up. Come back in ten minutes or in two months.
+
+The assistant works with you when you open it. You stay in control of changes, sign-ins and decisions. [See what we learned from five firms](docs/service-comparison.md) and where a professional or a monitoring service is still needed.
 
 **[Download the skill ZIP](downloads/secure-my-life.zip?raw=1)** · [Read the interview](skills/secure-my-life/references/interview.md) · [See the questions](skills/secure-my-life/references/questions.md) · [Check how records work](skills/secure-my-life/references/records.md)
 
@@ -19,6 +23,12 @@ A guided security review for US households. Start with the people you look after
 | Other compatible assistants | Import or copy the entire skill folder with `SKILL.md` at its top level. Keep references, assets and scripts together. |
 
 If you cloned this repository, the same folder is in [skills/secure-my-life](skills/secure-my-life/). From the repository root you can also use the [skills CLI](https://github.com/vercel-labs/skills) with `npx skills add . --skill secure-my-life -g`. No extra interview skill, subscription to a monitoring service or access to your bank is required by this package. Host availability and tool permissions vary.
+
+## Which password manager and authenticator should I use?
+
+The interview checks your devices and browsers, budget, accessibility needs, sharing preferences and how you would get back in after losing a phone. The [selection guide](skills/secure-my-life/references/choosing-tools.md) helps the assistant recommend a best fit and an alternative for each decision in the full plan. Keeping your existing setup is an option. If a bank requires its own app, that exception stays visible.
+
+For example, if the only code that unlocks your vault is inside that vault, the first priority is an independent way back in. A different subscription alone cannot solve that problem.
 
 ## What if I have never signed in?
 
@@ -74,6 +84,9 @@ See [return visits](skills/secure-my-life/references/check-ins.md), [save and re
 | You say | The next question might be |
 |---|---|
 | “I set up two-factor authentication.” | If you lost your phone, could you still open the inbox that resets your passwords? |
+| “My AI assistant can read my drive.” | Which kinds of files should it never be able to open? |
+| “We have a new caregiver.” | Does the previous caregiver still have a working invitation to your home? |
+| “The closing instructions changed.” | How would you reach the escrow office without using anything in that message? |
 | “Our TV is pretty old.” | Is it connected directly, through a streaming player, or both? |
 | “I froze the kids’ credit.” | Which bureau confirmed a freeze for each child? |
 | “My partner handles the bills.” | If they were suddenly unavailable, who could pay the next bill with their own authorized access? |

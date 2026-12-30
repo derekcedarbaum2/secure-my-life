@@ -31,3 +31,9 @@ Check [phishing and download protection](https://support.google.com/chrome/answe
 After intake, group agreed low-risk changes into an approved batch. Reduce one grant or disable one extension at a time, then test its normal task. Stop on failure. Restore only a known necessary permission within the agreed rollback plan. Investigate unfamiliar controls before changing them.
 
 Test a harmless backup sample in a separate location. Record exactly what opened and what remains untested. Never trigger a wipe, lockout or remote alarm as a drill.
+
+## Who sees a warning?
+
+During intake ask “If this device flagged a problem, who would notice?” Ask separately how that person could reach trusted support if the affected device were unavailable. Include a backup contact role only with permission. Use distinct [extra checks](records.md) such as `Phone.warningRoute` for gaps. Refer managed devices to their administrator and suspicious activity to [incident guidance](incidents.md).
+
+After approval, check the actual protection status, pending warnings and notification delivery for each private device. Examples include Windows Security history, Mac security updates, [Play Protect](https://support.google.com/googleplay/answer/2812853?hl=en) on supported Android devices, Apple Account sign-in notices on trusted devices, and the distribution's supported update channel on Linux. For a router or camera check who receives vendor alerts and what happens when support ends. Distinguish account notices from detection on a device. Use a provider's harmless built-in notification test if available, never a malicious sample or staged compromise. If only settings can be checked, record delivery as untested. Set a review date and revisit after changes to devices, helpers or coverage. The assistant cannot watch between sessions.

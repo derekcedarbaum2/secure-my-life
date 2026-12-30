@@ -40,3 +40,7 @@ For protection against new credit accounts, use [credit freezes](credit.md). A m
 Check each browser profile and device, including mobile. Use a supported built-in Global Privacy Control (GPC) setting when available. Review access permissions before proposing an extension. Confirm the preference survives a restart and check for signal recognition where offered. Record signal transmission separately from a company's response. GPC communicates an opt-out on visited sites. It does not erase historical data.
 
 Legal coverage varies. Check the relevant regulator for the person's state, such as [California](https://oag.ca.gov/privacy/ccpa/gpc) for sale or sharing and [Colorado](https://coag.gov/opt-out/) for sale or targeted advertising. See [setup guidance](https://privacy.ca.gov/tips/enable-oops/). Use [request and reply templates](../assets/request-templates.md) if a follow-up is needed.
+
+## Check for reappearance
+
+Ask who will revisit a high-impact exposure and when. Agree on a review date for each affected person and source. At that visit, the owner privately checks the original listing, other known copies and search visibility separately. If it returns, reopen the same item with a dated observation. Preserve earlier decisions and distinguish a matching new source from a repeat. Check [impersonation and safety](family-risk.md) before contacting anyone. Escalate repeated targeting to qualified help. Do not search for household members, collect identifying results or imply automatic monitoring.

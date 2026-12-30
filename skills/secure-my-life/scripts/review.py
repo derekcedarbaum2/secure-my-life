@@ -549,6 +549,27 @@ def review(data):
     return qs, missing, latest
 
 
+COMPARISON = "Comparison · "
+FIT_ID = re.compile(r"([A-Za-z][A-Za-z0-9_-]*\.(?:vaultFit|factorFit))([2-9]|[1-9][0-9]+)?")
+
+
+def tool_comparison(data, key, state, latest):
+    """Keep advisory text distinct from a claim of protection or a request to act."""
+    if data["version"] < 4 or state != "reported" or key in latest or key not in data["extra"]:
+        return ""
+    match = FIT_ID.fullmatch(key)
+    sub = data["subjects"].get(key.split(".")[0], {})
+    if not match or sub.get("kind") not in PEOPLE or sub.get("access") in {"managed", "plan-only"}:
+        return ""
+    # A revised decision supersedes the old comparison, even when the new
+    # decision is blocked. Never fall back to an outdated choice on resume.
+    if any(new and new[1] == match[1] and int(new[2] or 1) > int(match[2] or 1)
+           for new in map(FIT_ID.fullmatch, data["extra"])):
+        return ""
+    text = data["work"].get(key, {}).get("action", "")
+    return text if text.startswith(COMPARISON) else ""
+
+
 def plan(data):
     qs, missing, latest = review(data)
     need(not missing, "Intake incomplete. Run pending and resolve every open topic.")
@@ -604,7 +625,7 @@ def plan(data):
         defaults[key] = rank
         if state in CLOSED:
             rank = CLOSED[state]
-            action = "Revisit if circumstances change."
+            action = tool_comparison(data, key, state, latest) or "Revisit if circumstances change."
         row = dict(id=key, priority=rank, subject=sub["label"] if sub else "Household",
                    owner=owner, topic=topic, state=state, evidence=evidence,
                    action=action, proof=control[4] if control else "Record dated evidence for this exact check.",
@@ -615,6 +636,8 @@ def plan(data):
                        attempt=check[0], evidence_status=check[1])
         if rank in PRIORITIES:
             row.update({k: v for k, v in custom.items() if k != "priority"})
+            if row["action"].startswith(COMPARISON):
+                row["action"] = "Reassess the fit and recovery options with the owner."
         else:
             row.update({k: custom[k] for k in ("requires", "review", "effort", "owner", "proof") if k in custom})
         # A transition in the ledger supersedes cached instructions, even on resume.
@@ -653,6 +676,8 @@ def print_plan(data):
         print("\n- {id} · {subject} · {owner} · {state}\n  - {topic}\n  - {evidence}".format(**row))
         if current in PRIORITIES:
             print("  - {action}\n  - Proof · {proof}\n  - Needs · {requires} · {effort}".format(**row))
+        elif current == "Reported" and row["action"].startswith(COMPARISON):
+            print("  - " + row["action"])
         print("  - Review · " + row["review"])
 
 

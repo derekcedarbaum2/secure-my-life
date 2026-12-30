@@ -6,6 +6,8 @@ For a lost phone, unexpected loss of service, suspicious login or unsafe househo
 
 Ask **“If your phone disappeared tonight, how would you open the inbox that resets your other accounts?”** Follow the answer to the password manager, second factor, carrier and any custom domain. Look for loops. For example, a vault needs an emailed code and the inbox password lives only in the vault. Ask who else has access and which services use this login.
 
+Use [Choosing a password manager and authenticator](choosing-tools.md) during intake for each person's vault and each account's sign-in and recovery checks. Reuse the device inventory. Ask only for missing facts, one per turn. Save recommendations for the complete plan.
+
 | If present | What the owner can check privately |
 | --- | --- |
 | Primary email | [Security activity](https://support.google.com/accounts/answer/6294825), recovery destinations, devices, active sessions, forwarding, filters that hide alerts, delegates, app passwords and connected apps. Check grants separately from sessions. Identify mail clients using [POP](https://support.google.com/mail/answer/7104828?hl=en) before changing access. Verify normal delivery afterward. |
@@ -16,10 +18,18 @@ Ask **“If your phone disappeared tonight, how would you open the inbox that re
 
 **Could you still read old messages after a password reset?** Check [encrypted data recovery](https://proton.me/support/recovery-file) separately from account recovery. Ask how the owner could restore their authenticator if both primary devices were lost. Keep encrypted exports and their unlock method independent. If the owner knows they have never tested a restore, record a testing gap with not-checked and none. Leave restore success unanswered. Reserve unverified for an attempted check with an inconclusive result. Never reset a live account to test this.
 
-## Choose and test after intake
+## After intake and plan review
 
-- **Password manager.** Keep a [reputable manager](https://consumer.ftc.gov/articles/creating-strong-passwords-and-other-ways-protect-your-accounts) that covers every needed device and browser. Compare built-in and cross-platform options on recovery, cost, autofill, passkeys and separate private and shared vaults. Give each adult a separate login.
-- **Migration.** Prefer supported direct transfer. If a [plaintext export](https://support.1password.com/export/) is necessary, the owner alone handles it in private encrypted storage outside sync and backups. Never read, upload or commit it. Verify counts and sample logins, attachments, passkeys and authenticator entries individually. Keep the old vault intact. Privately remove temporary exports after import. On failure, revert autofill to the old vault and reconcile missing entries before retrying.
-- **Stronger sign-in.** Prefer [passkeys](https://support.google.com/accounts/answer/13548313?hl=en) on personal devices or [hardware security keys](https://support.google.com/accounts/answer/6103523?hl=en) where supported. Check whether credentials sync or stay on one device. Keep a spare key or provider-approved recovery option separately. Otherwise prefer an authenticator app, retaining [text verification](https://consumer.ftc.gov/articles/use-two-factor-authentication-protect-your-accounts) if it is the only option.
+For a separately approved move, follow the [migration and recovery checks](choosing-tools.md). Keep the old vault and working sign-in intact.
 
 Limit each approved routine batch to the named accounts and checks. Pause for the owner at sign-in prompts and stop on unexpected risk. Keep one trusted session open. Test a new private sign-in on another trusted device without relying on the original phone. Stop on failure and preserve the working method. Record only the outcome. Keep sign-in changes, revocations and migrations outside routine batches. After owner-approved changes, recheck access and confirm an ordinary alert reaches the right person.
+
+## Follow up on an exposure alert
+
+Ask “How would you hear about a leaked password?” For each affected login, ask who would act if the usual inbox were unavailable. Never collect credentials, search breach dumps or ask anyone to enter a password on a checking site. Use the owner's existing trusted tools. If a sign-in may already be compromised, interrupt for [immediate safety](incidents.md).
+
+After approval, the owner opens the manager's security view directly, for example [Google Password Checkup](https://support.google.com/accounts/answer/9457609?hl=en), and privately compares warnings with current logins. Distinguish a reused password, a leaked one, an old entry and a provider breach involving other data. For current exposure, trace every reuse, prioritize recovery accounts and high-impact services, and check [identity exposure](credit.md) separately. The owner handles unique replacements, supported stronger factors and session review. Verify fresh access and recovery independently. A dismissed warning or a clean list establishes no protection for untracked accounts.
+
+For an Apple Account, separately check [trusted devices](https://support.apple.com/en-us/102649), [two-factor authentication and trusted numbers](https://support.apple.com/en-us/102660) and recovery without the usual iPhone. Pause for unfamiliar access. Keep a working trusted route before any approved retirement.
+
+Record only alias, category, outcome and next review. Reopen on a breach notice or device change. For repeat targeting, check [response options](finance.md) and [impersonation](family-risk.md).

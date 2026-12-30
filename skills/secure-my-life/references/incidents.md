@@ -12,6 +12,12 @@ For immediate physical danger, advise [calling 911](https://www.911.gov/calling-
 
 For a suspicious call, text or pop-up, end contact and decline unexpected prompts. Never share codes, grant remote access or move money to “protect” it. Use a separate trusted device and a known official app, verified website or number from the card or statement. Avoid caller ID, links and numbers in a suspicious message.
 
+### A last-minute change to a wire or payment destination
+
+**Do not send or approve the payment.** If anyone started it or is unsure, contact the sending institution's fraud team immediately through a trusted route. Request a stop or recall and ask the bank to notify the receiving institution. Otherwise, call the intended recipient or closing office using a number verified before the message. Ignore its links, attachments, reply thread and phone numbers. Keep the payment on hold if the contact cannot be reached or details disagree.
+
+Ask only “Has anyone already initiated the payment?” if unknown. For suspected fraud, follow the [CFPB closing scam guidance](https://files.consumerfinance.gov/f/documents/cfpb_mortgages-scams_one-pager.pdf) and report to [IC3](https://www.ic3.gov/) after the urgent bank contact. Do not wait for a report before calling.
+
 ### Money, trades or payment details at risk
 
 Contact the institution's fraud team **now**. Contact the payment app or transfer service too when relevant. Report even if only credentials or a code were shared. Ask about stopping pending transactions, recalling a transfer, restricting access and replacing exposed payment methods. For investments, also contact the firm in writing immediately through a verified channel.

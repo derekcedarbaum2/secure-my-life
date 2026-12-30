@@ -51,6 +51,12 @@ def inventory(case):
     case["extra"] = {
         "Parent.siteA": ["Did directory A suppress the listing?", "P3", "Check the original listing."],
         "Parent.siteB": ["Did directory B suppress the listing?", "P3", "Check the original listing."],
+        "Parent.vaultFit": ["Which manager features fit this household?", "P2", "Compare manager support and cost."],
+        "Parent.factorFit": ["What must work outside the vault?", "P2", "Compare independent factors."],
+        "Parent.phoneLoss": ["Has the vault been opened without the phone?", "P1", "Check independent recovery."],
+        "Bank.alertFloor": ["Do small withdrawals trigger a warning?", "P2", "Check the alert threshold."],
+        "Rental.guestInviteA": ["Does the former helper have a pending invitation?", "P2", "Review pending access."],
+        "Phone.warningRoute": ["Who sees security warnings?", "P2", "Check who can respond."],
     }
     reported = {
         "home.retired": "No spare devices or obsolete backup jobs. Old phone was unlinked at trade-in.",
@@ -75,6 +81,11 @@ def inventory(case):
         "home.insurance": "Health, disability and life cover through work. Renters policy includes liability. No car.",
         "Parent.email": "Parent recovered the primary inbox with a spare key while the phone was offline.",
         "Parent.vault": "Unique logins and breach alerts in a private vault. Backup factor kept separately.",
+        "Parent.vaultFit": "Current free manager works across both devices. No sharing or accessibility needs.",
+        "Parent.factorFit": "Separate app for codes and spare key for the vault. Bank requires its own app.",
+        "Bank.alertFloor": "All withdrawals selected. Delivery is a separate test.",
+        "Rental.guestInviteA": "Parent recalls removing an old invitation after key return.",
+        "Phone.warningRoute": "Parent receives warnings and can reach support from the laptop.",
         "Parent.carrier": "Parent manages the only line and reports SIM change and transfer protection.",
         "Parent.experian": "Parent recalls an active security freeze and no recent lift.",
         "Parent.transunion": "Parent recalls an active security freeze and no recent lift.",
@@ -227,7 +238,12 @@ def inventory(case):
     for key in CHILD_FILES:
         gaps[key] = ("Guardian has never requested a freeze here.", "2026-01-19",
                      "Prepare one child freeze packet for this bureau.", "Bureau confirms this child's freeze.")
-    for key in case["extra"]:
+    case["work"]["Parent.vaultFit"] = dict(review="On a device change", action="Comparison · Keep the existing free manager for both devices. A paid family plan adds sharing the parent does not need.")
+    case["work"]["Parent.factorFit"] = dict(review="On a device change", action="Comparison · Keep the separate app and spare key. Bundling codes in the vault would lose separation. Bank requires its own app.")
+    gaps["Parent.phoneLoss"] = ("Never tried to open the vault without the phone.", "2026-01-19",
+                                "Keep current access and try the spare key privately.",
+                                "Vault opens independently on a trusted laptop.")
+    for key in ("Parent.siteA", "Parent.siteB"):
         gaps[key] = ("Parent found a public listing here.", "2026-04-22",
                      "Review this directory's suppression option.", "Original listing no longer visible.")
     observed_gaps = {"Laptop.patch", "Phone.patch", "OldPlan.acatsFull", "OldPlan.acatsPartial",
@@ -262,21 +278,23 @@ def protection(key, source="provider", review="2026-08-18"):
 
 
 VISITS = (
-    Visit(START, "The laptop restore and partial portfolio transfer questions were skipped.",
-          "Planning waited for both answers and confirmation. Brokerage controls depend on access.",
+    Visit(START, "Recovery, tool preferences and partial portfolio transfer questions were skipped.",
+          "Planning waited for every answer and confirmation. Brokerage controls depend on access.",
           (), {"Laptop.patch": ("Blocked",), "Parent.equifax": ("Follow up",),
+               "Parent.vaultFit": ("Reported",), "Parent.factorFit": ("Reported",), "Parent.phoneLoss": ("Ready",),
                "OldPlan.acatsFull": ("Blocked",), "OldPlan.acatsPartial": ("Blocked",),
                "Parent.loginGov": ("Reported",), "Parent.ssa": ("Ready",)}),
     Visit("2026-01-19", "The parent mailed one packet to each bureau. A restored file would not open.",
           "Three child requests, SSA access and old plan registration are waiting. The parent’s freeze remains separate.",
           tuple((key, "submitted", "owner", "Guardian mailed one packet.", "2026-02-10") for key in CHILD_FILES) + (
               freeze("Parent.equifax"),
+              ("Parent.phoneLoss", "verified", "test", "Parent opened the vault on the laptop with the spare key and the phone offline.", "2026-07-01"),
               protection("Bank.movement", "observation"),
               ("Parent.ssa", "waiting", "owner", "Owner awaiting identity verification.", "2026-02-02"),
               ("OldPlan.enrollment", "submitted", "owner", "Asked the former administrator about access.", "2026-02-02"),
               ("Laptop.restore", "failed", "test", "Restored sample would not open.", "2026-02-02"),
               ("Phone.patch", "verified", "observation", "Current app version opened normally.", "2026-04-15"),
-          ), {"Laptop.patch": ("Blocked",), "Parent.equifax": ("Completed",),
+          ), {"Laptop.patch": ("Blocked",), "Parent.equifax": ("Completed",), "Parent.phoneLoss": ("Completed",),
               "Bank.movement": ("Completed",), "Bank.alerts": ("Ready",), "Bank.transfers": ("Ready",),
               "Parent.ssa": ("Waiting",), "OldPlan.enrollment": ("Waiting",), "OldPlan.transfers": ("Blocked",),
               **{key: ("Waiting", "Upcoming") for key in CHILD_FILES}}),
@@ -428,6 +446,10 @@ def intake(skill, folder):
     case["answers"]["Parent.ssa"], case["work"]["Parent.ssa"] = missing_ssa
     check_incomplete(missing)
     case["answers"][missing], case["work"][missing] = answer, work
+    for tool in ("Parent.vaultFit", "Parent.factorFit"):
+        preference, advice = case["answers"].pop(tool), case["work"].pop(tool)
+        check_incomplete(tool)
+        case["answers"][tool], case["work"][tool] = preference, advice
     partial = "OldPlan.acatsPartial"
     answer, work = case["answers"].pop(partial), case["work"].pop(partial)
     check_incomplete(partial)
@@ -480,6 +502,8 @@ def verify_progress(checkpoint, visit, case):
         if state in {"submitted", "delivered", "response", "followed-up"}:
             assert row["queue"] in {"Waiting", "Follow up"} and "existing" in row["action"], row
             assert "packet" not in row["action"].lower(), row
+        if key in ("Parent.vaultFit", "Parent.factorFit"):
+            assert row["action"] == work["action"] and row["queue"] == "Reported"
         if key in CHILD_FILES:
             assert row["owner"] == "Parent"
             assert (row["queue"] == "Completed") == (state == "verified")
@@ -545,6 +569,9 @@ def replay(skill, output):
             assert saved == dict(case, visits=expected), "Checkpoint changed the source record"
             rows = verify_progress(checkpoint, visit, case)
             assert visit.date in dashboard and all(row["id"] in dashboard for row in rows)
+            rendered = command(skill, "plan", folder)
+            for tool in ("Parent.vaultFit", "Parent.factorFit"):
+                assert case["work"][tool]["action"] in rendered
         (dashboards / (visit.date + ".md")).write_text(dashboard, encoding="utf-8")
         visits.append(dict(date=visit.date, gap_days=gap, circumstance=visit.circumstance,
                            outcome=visit.outcome, checkpoint=checkpoint.name, events_added=len(visit.events),
@@ -554,6 +581,7 @@ def replay(skill, output):
 
     assert case["date"] == visits[0]["date"] == START and visits[-1]["date"] == END
     assert "Child.ssa" not in case["answers"]
+    assert sum(e["id"] == "Parent.phoneLoss" for e in case["history"]) == 1
     assert "Parent.ssa" in case["answers"] and "OldPlan.enrollment" in case["answers"]
     assert [v["gap_days"] for v in visits[1:] if not 14 <= v["gap_days"] <= 21] == [28]
     submitted = Counter(e["id"] for e in case["history"] if e["state"] == "submitted")

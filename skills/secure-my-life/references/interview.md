@@ -22,6 +22,17 @@ Aim for a useful conversation even if it takes several sittings. A nontechnical 
 5. **Privacy and legal readiness.** Ask each person's state, applicable broker or direct-service exposure, property or business records and requests already made. Route California residents individually to DROP. Separately ask about rental or ownership, work for oneself, former businesses, insurance, trusted contacts, incapacity, dependent care, death, beneficiaries and digital assets. Use [property and business](property-business.md) to expand every relevant branch.
 6. **Reconcile.** Read the alias inventory back. Ask explicitly about omitted categories, other residences and shared or managed items. Get a positive count or explicit absence for each kind. Confirm relevant settings, existing protections, exception reasons and timing constraints. Resolve conflicts with a targeted question. Reopen coverage when a new subject appears.
 
+## Follow the answer before confirming coverage
+
+Use these triggers during the corresponding round. Reuse known facts. Enter separate applicable questions in [extra](records.md) as soon as the need appears. Each open item blocks the plan. Use stable IDs on existing authorized subjects or `home`. Keep planning-only subjects limited to their support question. On return, preserve earlier evidence and ask only for gaps. The offline helper checks registered questions and cannot infer these branches from free text.
+
+| Trigger | Follow the missing fact |
+| --- | --- |
+| Each person using sign-ins, even without a manager | Use [tool selection](choosing-tools.md) under the vault and account topics. Cover device fit, budget, everyday sharing, accessibility, supported factors and independent recovery. Track distinct issues such as `A.vaultFit`, `A.factorFit` and `A.phoneLoss`. A choice can be needed even when every password is unique. |
+| Cloud storage, file sync or connected tools | Follow [file access](recovery.md) through grants, local access and retained copies. Separate exposure alerts from a working response route for each [device](devices.md). |
+| Money, recurring bills, an adviser or a preparer | Follow each [payment or document handoff](finance.md), including verification of changed instructions and who notices an exception. Check [continuity](continuity.md) if the usual person is unavailable. |
+| Home, people with access, public activity, travel or a relevant hazard | Use [family safety](family-risk.md) to establish which branches apply. Ask about helpers and upcoming changes without eliciting a schedule. Check independent ways to verify urgent requests, retire old access and keep care running. |
+
 ## Progress and pauses
 
 At topic changes, give one line of progress in ordinary language. For example, “We've covered phones. Next is email recovery, then banking.” Avoid guessing a percentage or a remaining question count while new branches can open.
@@ -36,7 +47,7 @@ On return, recheck safety and authority as needed. Reconcile any changes with th
 
 A skipped, vague or contradictory answer blocks the plan. A documented submission awaiting a reply answers the status question while the outcome stays unverified. “I think I mailed it” needs a private check. Offer one specific way to check without making changes, or pause. Never infer a “no” or mark a topic inapplicable for convenience.
 
-For an absent adult, keep only a scope note unless they have agreed to take part. Plan-only people receive one support question and any explicitly authorized follow-ups. Exclude their private assets. Accept aliases and never require secrets or proof documents. If someone withdraws authority, stop that work immediately and let the owner explicitly revise scope. Keep exclusions in the scope summary without private details.
+For an absent adult, keep only a scope note unless they have agreed to take part. Plan-only people receive only their support question. Put any separately authorized household preparation under home without their private details. Exclude their private assets. Accept aliases and never require secrets or proof documents. If someone withdraws authority, stop that work immediately and let the owner explicitly revise scope. Keep exclusions in the scope summary without private details.
 
 Check every applicable part, including follow-ups. Get the owner's confirmation of the complete inventory, answers and exclusions before presenting the full plan. Wait for the owner to confirm they have read every priority before [proposing a batch](batches.md). Reopen intake if the review uncovers a missing subject or contradiction.
 

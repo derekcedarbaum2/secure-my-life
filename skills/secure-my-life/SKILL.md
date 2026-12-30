@@ -1,6 +1,6 @@
 ---
 name: secure-my-life
-description: "Run or resume a US household security interview. Inventory people, devices, individual account protections, Login.gov, ID.me, banking, brokerage transfers, unclaimed Social Security and benefits logins, credit freezes, privacy and legal readiness. Present the complete prioritized plan before carrying out approved batches. Use for household patching, identity protection, continuity planning, saving progress, switching between phone and computer, continuing in a new chat and following up on overdue requests or maintenance across sessions."
+description: "Act as a personal risk officer for a US household. Run or resume an interview about devices, password manager and authenticator selection, recovery, AI access, Login.gov, ID.me, unclaimed Social Security and benefits logins, banking, brokerage transfers, credit freezes, privacy, family safety and legal readiness. Present the complete prioritized plan before approved batches. Use for household patching, identity protection, continuity, switching phones or computers, saving progress and following up across sessions."
 ---
 
 # Secure My Life
@@ -35,10 +35,14 @@ Before opening any private record, even to preview it, establish safety, current
 
 ## Read only the guides needed for the current branch
 
+For each authorized person, use [tool selection](references/choosing-tools.md) as part of the vault and sign-in interview. Include the best fit, alternative and phone-loss route in the full plan. Apply [family safety](references/family-risk.md) to relevant households and [payment controls](references/finance.md) to financial flows. Check [agent access](references/recovery.md) wherever tools can see files. Register applicable follow-ups before coverage confirmation, including on resumed reviews. Reuse previous answers.
+
 | Scope | Guide |
 |---|---|
 | Ownership, authentication, recovery, telephone security, permissions, transfers, alerts and rechecks | [Account checks](references/account-checks.md) |
 | Passwords, passkeys, carrier, email, messaging and guardians | [Account access](references/accounts.md) |
+| Device compatibility, budget, password sharing, passkeys, MFA apps and migration | [Choosing tools](references/choosing-tools.md) |
+| Helpers, household access, travel, impersonation, local hazards and contingencies | [Family safety](references/family-risk.md) |
 | Phone, tablet, desktop, laptop, browser, extensions and app permissions | [Devices](references/devices.md) |
 | Supported versions, installed builds, stable updates and restarts | [Patching](references/patching.md) |
 | Router, smart TV, streaming stick, camera, printer, lock or appliance | [Home network](references/home-network.md) |
