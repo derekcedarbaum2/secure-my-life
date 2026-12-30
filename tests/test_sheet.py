@@ -23,7 +23,7 @@ class TrackerExchange(unittest.TestCase):
         self.json_file = self.base / "tabs.json"
         self.case = fixture()
         self.case["extra"]["T.other"] = ["Other file?", "P3", "Check the reply."]
-        self.case["answers"]["T.other"] = ["gap", "Fictional file still open."]
+        self.case["answers"]["T.other"] = ["gap", "Fictional file still open.", "not-checked", "none"]
         self.case["work"] = {
             "T.equifax": dict(review="2026-05-20", action="Prepare first packet", effort="5 min"),
             "T.other": {},
@@ -85,6 +85,64 @@ class TrackerExchange(unittest.TestCase):
             for i, grid in enumerate(tabs.values(), 1):
                 table = ElementTree.fromstring(book.read(f"xl/tables/table{i}.xml"))
                 self.assertEqual(grid[0], [e.get("name") for e in table.findall(".//{*}tableColumn")])
+
+    def test_structured_columns_survive_native_round_trip(self):
+        self.save()
+        tabs = sheet.encode_native(self.saved)
+        self.assertEqual(tabs["Inventory"][0][-2:], ["authority", "consent"])
+        subjects = {r[0]: r for r in tabs["Inventory"][1:]}
+        self.assertEqual(subjects["A"][-2:], ["confirmed", "confirmed"])
+        for tab in ("Answers", "History"):
+            self.assertEqual(tabs[tab][0][-2:], ["attempt", "evidence"])
+        answers = {r[0]: r for r in tabs["Answers"][1:]}
+        self.assertEqual(answers["T.other"][-2:], ["not-checked", "none"])
+        self.assertEqual(answers["T.equifax"][-2:], ["checked", "inconclusive"])
+        self.assertEqual(tabs["History"][-1][-2:], ["checked", "obtained"])
+        self.restore(tabs)
+        self.compare_pairs()
+
+    def test_legacy_sheet_versions_preserve_original_columns(self):
+        for version in (1, 2, 3):
+            with self.subTest(version=version):
+                case = copy.deepcopy(self.case)
+                case["version"] = version
+                for item in case["subjects"].values():
+                    del item["authority"], item["consent"]
+                for item in case["history"]:
+                    del item["attempt"], item["evidence"]
+                case["answers"] = {key: case["answers"][key][:2] for key in r.questions(case)}
+                self.saved = self.base / f"v{version}"
+                self.output = self.base / f"restored{version}"
+                r.checkpoint(case, self.saved, "2026-05-21")
+                tabs = sheet.encode_native(self.saved)
+                self.assertEqual(tabs["Inventory"][0], "id kind label owner access state".split())
+                self.assertEqual(tabs["Answers"][0], "id state note".split())
+                self.assertEqual(tabs["History"][0], "id date state source note".split())
+                self.restore(tabs)
+                self.compare_pairs()
+                tabs["Review"][1][0] = 4
+                with self.assertRaises(ValueError):
+                    sheet.checked_cells(tabs)
+
+    def test_version_and_structured_fields_cannot_be_swapped_or_erased(self):
+        original = self.save()
+        for version in (True, 1, "2", "3", 4.0, "04", "", 5):
+            tabs = copy.deepcopy(original)
+            tabs["Review"][1][0] = version
+            with self.subTest(version=version), self.assertRaises(ValueError):
+                sheet.checked_cells(tabs)
+        for name in ("Inventory", "Answers", "History"):
+            for col in (-2, -1):
+                for value in ("", "unresolved", "=1+1", True):
+                    tabs = copy.deepcopy(original)
+                    tabs[name][-1][col] = value
+                    with self.subTest(name=name, col=col, value=value), self.assertRaises(ValueError):
+                        self.restore(tabs)
+                    self.assertFalse(self.output.exists())
+            tabs = copy.deepcopy(original)
+            tabs[name] = [row[:-2] for row in tabs[name]]
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                sheet.checked_cells(tabs)
 
     def test_trailing_empty_cells_and_rows(self):
         tabs = self.save()
@@ -155,6 +213,16 @@ class TrackerExchange(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.save()
 
+    def test_unconfirmed_scope_is_not_exportable_even_without_work(self):
+        self.case["confirmed"] = False
+        self.case["work"] = {}
+        self.case["visits"] = [{"date": "2026-05-21", "through": len(self.case["history"])}]
+        for key, field, state in (("T", "authority", "unresolved"), ("Fund", "consent", "withdrawn")):
+            data = copy.deepcopy(self.case)
+            data["subjects"][key][field] = state
+            with self.subTest(alias=key), self.assertRaises(ValueError):
+                sheet.tables(data)
+
     def test_different_case_does_not_establish_identity(self):
         reply = event("T.equifax", "verified", "provider")
         reply["note"] = "Freeze active for t"
@@ -175,7 +243,7 @@ class TrackerExchange(unittest.TestCase):
         original = self.save()
         for name, row, col, value in (
             ("Totals", 1, 1, 1.25),
-            ("History", 1, -1, "Edited prior reply"),
+            ("History", 1, 4, "Edited prior reply"),
             ("Work", 1, 3, "Altered old action"),
             ("Review", 1, 3, "Changed scope"),
             ("Review", 1, 4, "Missing receipt"),

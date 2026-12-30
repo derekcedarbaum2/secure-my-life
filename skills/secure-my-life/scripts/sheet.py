@@ -9,7 +9,7 @@ import review
 from review import need
 
 
-HEADERS = {
+LEGACY_HEADERS = {
     "Review": ["version", "date", "confirmed", "scope", "next question"],
     "Totals": ["kind", "count"],
     "Inventory": "id kind label owner access state".split(),
@@ -20,9 +20,22 @@ HEADERS = {
     "Plan": review.FIELDS,
     "Visits": ["date", "through"],
 }
+HEADERS = {
+    **LEGACY_HEADERS,
+    "Inventory": [*LEGACY_HEADERS["Inventory"], "authority", "consent"],
+    "Answers": [*LEGACY_HEADERS["Answers"], "attempt", "evidence"],
+    "History": [*LEGACY_HEADERS["History"], "attempt", "evidence"],
+}
 OBJECT_TABS = (("Inventory", "subjects"), ("Work", "work"))
 LIST_TABS = (("Extra", "extra"), ("Answers", "answers"))
 INTEGER_COLUMNS = {"Review": 0, "Totals": 1, "Visits": 1}
+
+
+def headers_for(version):
+    """Use the saved schema, never infer it from trailing blanks."""
+    need(type(version) in (int, str) and str(version) in ("1", "2", "3", "4"),
+         "Check the original review version.")
+    return HEADERS if int(version) == 4 else LEGACY_HEADERS
 
 
 def objects(data):
@@ -50,8 +63,12 @@ def receipt(data):
 def checked_cells(tabs):
     """Accept omitted trailing blanks and empty grid space, never ignore extra data."""
     need(isinstance(tabs, dict) and tabs.keys() == HEADERS.keys(), "Check all nine tab names.")
+    grid = tabs["Review"]
+    need(isinstance(grid, list) and len(grid) >= 2 and isinstance(grid[1], list) and grid[1],
+         "Missing review version.")
+    headers = headers_for(grid[1][0])
     result = {}
-    for name, fields in HEADERS.items():
+    for name, fields in headers.items():
         need(isinstance(tabs[name], list), "Expected rows.")
         rows = result[name] = []
         for row in tabs[name]:
@@ -77,6 +94,7 @@ def checked_cells(tabs):
 def tables(data):
     """Derive the tracker and the corresponding CSV from exactly the same visit."""
     _, missing, _ = review.review(data)
+    need(not review.scope_pending(data), "Reconcile the authorized scope before a spreadsheet transfer.")
     need(data.get("visits") and data["visits"][-1]["through"] == len(data["history"]),
          "Use a full checkpoint.")
     stamp = data["visits"][-1]["date"]
@@ -90,7 +108,8 @@ def tables(data):
         plan = review.progress(data, stamp)
         csv_bytes = review.csv_copy(plan, data)
 
-    tabs = {name: [fields] for name, fields in HEADERS.items()}
+    headers = headers_for(data["version"])
+    tabs = {name: [fields.copy()] for name, fields in headers.items()}
     scope = data["answers"].get("home.scope", ["", ""])[1]
     # Keep the handoff readable. The receipt starts on a separate row.
     if missing:
@@ -108,7 +127,7 @@ def tables(data):
     tabs["Totals"].extend([kind, str(n)] for kind, n in data["totals"].items())
     for tab, key in OBJECT_TABS:
         for ident, item in data[key].items():
-            tabs[tab].append([ident] + [item.get(k, "") for k in HEADERS[tab][1:]])
+            tabs[tab].append([ident] + [item.get(k, "") for k in headers[tab][1:]])
     for tab, key in LIST_TABS:
         tabs[tab].extend([ident, *values] for ident, values in data[key].items())
     for tab, items in (("History", data["history"]), ("Plan", plan), ("Visits", data["visits"])):
@@ -119,7 +138,7 @@ def tables(data):
                 if item["blocked_by"]:
                     status += " · " + item["blocked_by"]
                 item = dict(item, action=status + " · " + item["action"])
-            tabs[tab].append([str(item[k]) for k in HEADERS[tab]])
+            tabs[tab].append([str(item[k]) for k in headers[tab]])
     return checked_cells(tabs), csv_bytes
 
 
@@ -171,15 +190,16 @@ def decode(folder, output):
     rows = {name: grid[1:] for name, grid in tabs.items()}
     need(rows["Review"], "Missing saved review.")
     version, date, confirmed, _, _ = rows["Review"][0]
+    headers = headers_for(version)
     data = dict(version=int(version), date=date, confirmed=confirmed == "true")
     data["totals"] = review.unique((kind, int(n)) for kind, n in rows["Totals"])
     for tab, key in OBJECT_TABS:
         data[key] = review.unique(
-            (ident, {k: v for k, v in zip(HEADERS[tab][1:], values) if v})
+            (ident, {k: v for k, v in zip(headers[tab][1:], values) if v})
             for ident, *values in rows[tab])
     for tab, key in LIST_TABS:
         data[key] = review.unique((ident, values) for ident, *values in rows[tab])
-    data["history"] = [dict(zip(HEADERS["History"], row)) for row in rows["History"]]
+    data["history"] = [dict(zip(headers["History"], row)) for row in rows["History"]]
     data["visits"] = [dict(date=stamp, through=int(n)) for stamp, n in rows["Visits"]]
     restore_order(data, "".join(row[4] for row in rows["Review"][1:]))
     # Recompute the entire snapshot, including the checksum, scope, question

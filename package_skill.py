@@ -11,7 +11,7 @@ OUTPUT = ROOT / "downloads" / "secure-my-life.zip"
 GUIDES = ("account-checks accounts batches check-ins continuity credit devices finance first-access github home-network incidents interview "
           "patching privacy property-business questions records recovery sheets").split()
 FILES = ["SKILL.md", "scripts/review.py", "scripts/sheet.py", "assets/request-templates.md", "assets/tracker.xlsx"]
-BLANK_TRACKER = "fef4ccd80afd341650cb391761ed57dc4d551209d7e163f738f7c15431d8569b"
+BLANK_TRACKER = "ec4233015a9eccc13eca9869a2017cc00c7333b37cbe0f87e47e3426472b095c"
 FILES += ["references/" + name + ".md" for name in GUIDES]
 
 

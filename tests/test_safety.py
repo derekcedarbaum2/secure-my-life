@@ -12,13 +12,13 @@ class IntakeAndEvidence(unittest.TestCase):
         for note in ("I don’t know.", "Not sure yet.", "unknown!"):
             for state in ("reported", "unverified"):
                 with self.subTest(note=note, state=state):
-                    self.case["answers"]["T.equifax"] = [state, note]
+                    self.case["answers"]["T.equifax"] = [state, note, *(r.INCONCLUSIVE if state == "unverified" else r.NO_CHECK)]
                     with self.assertRaises(ValueError):
                         r.plan(self.case)
 
     def test_unresolved_authority_blocks_even_confirmed_intake(self):
         self.case["answers"]["home.scope"] = [
-            "unverified", "Checked delegation records but authority remains unclear"
+            "unverified", "Checked delegation records but authority remains unclear", *r.INCONCLUSIVE
         ]
         with self.assertRaises(ValueError):
             r.plan(self.case)
@@ -26,7 +26,7 @@ class IntakeAndEvidence(unittest.TestCase):
     def test_checked_but_inconclusive_evidence_stays_open(self):
         key = "T.equifax"
         note = "Checked the records and found a receipt but no freeze confirmation"
-        self.case["answers"][key] = ["unverified", note]
+        self.case["answers"][key] = ["unverified", note, *r.INCONCLUSIVE]
         row = rows(self.case)[key]
         self.assertEqual((row["state"], row["priority"]), ("unverified", "P2"))
         self.assertIn(note, row["evidence"])
@@ -45,7 +45,7 @@ class IntakeAndEvidence(unittest.TestCase):
 
     def test_prior_confirmation_cannot_close_a_new_gap(self):
         key = "A.equifax"
-        self.case["answers"][key] = ["gap", "Freeze removed since the prior confirmation"]
+        self.case["answers"][key] = ["gap", "Freeze removed since the prior confirmation", *r.NO_CHECK]
         confirmation = event(key, "verified", "provider")
         confirmation["note"] = "Bureau confirmed the freeze is active for this person"
         self.case["history"].append(confirmation)
@@ -64,7 +64,7 @@ class IntakeAndEvidence(unittest.TestCase):
         receipt["note"] = "Delivery receipt only"
         self.case["history"].append(receipt)
         self.assertEqual(rows(self.case)[key]["state"], "delivered")
-        receipt["state"] = "verified"
+        receipt.update(state="verified", attempt="checked", evidence="obtained")
         for note in ("Delivery receipt only", "Freeze not active", "Provider acknowledged submission only"):
             receipt["note"] = note
             row = rows(self.case)[key]
@@ -112,7 +112,7 @@ class IntakeAndEvidence(unittest.TestCase):
             self.assertEqual(rows(self.case)["A.email"]["state"], "unverified")
 
     def test_owner_withdrew_consent(self):
-        self.case["answers"]["home.scope"] = ["reported", "Owner withdrew consent."]
+        self.case["answers"]["home.scope"] = ["reported", "Owner withdrew consent.", *r.NO_CHECK]
         with self.assertRaises(ValueError):
             r.plan(self.case)
 
@@ -126,7 +126,7 @@ class IntakeAndEvidence(unittest.TestCase):
 
     def test_newer_claim_supersedes_older_verification(self):
         key = "A.email"
-        self.case["answers"][key] = ["reported", "Owner changed the recovery device"]
+        self.case["answers"][key] = ["reported", "Owner changed the recovery device", *r.NO_CHECK]
         self.case["history"] = [event(key, "verified", "test", "2026-04-30")]
         row = rows(self.case)[key]
         self.assertEqual(row["state"], "reported")
@@ -136,7 +136,7 @@ class IntakeAndEvidence(unittest.TestCase):
         for key, owner in (("Work.patch", "administrator only"), ("B.support", "owner only")):
             with self.subTest(key=key):
                 case = fixture()
-                case["answers"][key] = ["gap", "Responsible party needs a separate review"]
+                case["answers"][key] = ["gap", "Responsible party needs a separate review", *r.NO_CHECK]
                 self.assertEqual(rows(case)[key]["owner"], owner)
                 case["work"][key] = {"owner": "A"}
                 with self.assertRaises(ValueError):
@@ -146,7 +146,7 @@ class IntakeAndEvidence(unittest.TestCase):
 class Prerequisites(unittest.TestCase):
     def setUp(self):
         self.case = fixture()
-        self.case["answers"]["A.vault"] = ["gap", "No backup sign-in method"]
+        self.case["answers"]["A.vault"] = ["gap", "No backup sign-in method", *r.NO_CHECK]
         self.case["work"]["A.email"] = {"requires": "A.vault"}
 
     def test_prerequisite_precedes_dependent_in_same_tier(self):

@@ -4,7 +4,7 @@ Use for a new synchronized tracker or moving a verified pair between private loc
 
 ## Before any transfer
 
-For an older tracker, retain its original version while decoding and verifying the saved pair. [Upgrade a restored working copy](records.md) before a new interview or plan. Never change the version cell on a signed-off snapshot. Until confirmation, keep any earlier work in the last verified tracker and save the unfinished upgrade as a separate private intake pause if authorized.
+For an older tracker, retain its original version while decoding and verifying the saved pair. [Upgrade a restored working copy](records.md) before a new interview or plan. Never change the version cell on a signed-off snapshot. For version 4 start with a fresh blank workbook and verify both new columns on Inventory, Answers and History. Resolve authority and consent before export. Until confirmation, keep any earlier work in the last verified tracker and save the unfinished upgrade as a separate private intake pause if authorized.
 
 - Follow [the storage checks](records.md). Get approval for the specific source, destination and any local staging. Use the agreed private owner account and check the actual parent folder, link access, group access, publishing and owner before and after saving. Never use an automatic share action.
 - Pick **one** primary record. If the owner requests a second copy, agree which one leads and keep the last verified revision of each privately. Read the latest revision and the current table contents before writing. If either changed unexpectedly, stop, keep both versions and reconcile by topic and event. Do not choose the newest timestamp automatically.

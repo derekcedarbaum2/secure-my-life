@@ -21,6 +21,9 @@ START = "2026-01-05"
 END = "2026-07-05"
 CHILD_FILES = ("Child.equifax", "Child.experian", "Child.transunion")
 WHEN_CHANGED = "When circumstances change"
+UNCHECKED = ("not-checked", "none")
+INCONCLUSIVE = ("checked", "inconclusive")
+OBSERVED = ("checked", "obtained")
 
 
 def inventory(case):
@@ -40,7 +43,9 @@ def inventory(case):
     }
     case["date"] = START
     for key, (kind, label, access) in subjects.items():
-        case["subjects"][key] = dict(kind=kind, label=label, state="OR", owner="Parent", access=access)
+        scope = "limited" if access == "plan-only" else "confirmed"
+        case["subjects"][key] = dict(kind=kind, label=label, state="OR", owner="Parent", access=access,
+                                     authority=scope, consent=scope)
     counts = Counter(item["kind"] for item in case["subjects"].values())
     case["totals"] = {kind: counts[kind] for kind in case["totals"]}
     case["extra"] = {
@@ -153,22 +158,39 @@ def inventory(case):
         "OldPlan.dataSharing": "Broker confirmed no active data connections.",
     }
     reported.update(account_reports)
-    case["answers"] = {key: ["reported", answer] for key, answer in reported.items()}
+    # These are the entries the owner actually checked. Even a concrete result
+    # described by the owner remains a report until independently verified.
+    checked = {
+        "Parent.medicalAccess", "Parent.taxPin", "Child.medicalAccess", "Child.taxPin",
+        "OldPlan.investing", "OldPlan.signIn", "home.backup", "Parent.email", "Phone.restore",
+        "Policy.coverage", "Phone.software", "Parent.loginGovEmails", "Parent.loginGovFactors",
+        "Parent.loginGovHistory", "Parent.loginGovAgencies", "Parent.idMeFactors",
+        "Parent.idMeRecovery", "Parent.idMeHistory", "Parent.idMeSharing", "Parent.irsAccess",
+        "Parent.irsAuthority", "Parent.irsRequests", "Mail.recovery", "Mail.alerts",
+        "School.enrollment", "School.alerts", "Policy.alerts", "Bank.movement",
+        "Bank.linkedBanks", "Bank.walletCards", "Bank.dataSharing", "OldPlan.permissions",
+        "OldPlan.movement", "OldPlan.alerts", "OldPlan.linkedBanks", "OldPlan.dataSharing",
+    }
+    assert checked <= reported.keys()
+    case["answers"] = {key: ["reported", answer, *(OBSERVED if key in checked else UNCHECKED)]
+                       for key, answer in reported.items()}
     for key in account_reports:
         case["work"][key] = dict(review="2026-08-03")
-    case["answers"].update({
-        "Parent.ssaDeposit": ["na", "No benefits or direct deposit instructions. Revisit before claiming."],
-        "Mail.telephone": ["na", "The mailbox provider has no telephone account service."],
-        "Mail.movement": ["na", "This inbox cannot move funds."],
-        "School.movement": ["na", "The school portal has no payment facility."],
-        "OldPlan.payees": ["na", "The brokerage account has no bill-pay or third-party recipient feature."],
-        "OldPlan.walletCards": ["na", "No debit or credit card is attached to this brokerage account."],
-        "Parent.employmentId": ["na", "No near-term job change. Parent does not use an employment lock."],
-        "Child.email": ["na", "No child mailbox or independent sign-in."],
-        "Child.vault": ["na", "No child-managed logins or credentials."],
-        "Child.carrier": ["na", "The child has no mobile line."],
-        "Parent.equifax": ["unverified", "Parent found an old letter but could not establish current status."],
-    })
+    exclusions = {
+        "Parent.ssaDeposit": "No benefits or direct deposit instructions. Revisit before claiming.",
+        "Mail.telephone": "The mailbox provider has no telephone account service.",
+        "Mail.movement": "This inbox cannot move funds.",
+        "School.movement": "The school portal has no payment facility.",
+        "OldPlan.payees": "The brokerage account has no bill-pay or third-party recipient feature.",
+        "OldPlan.walletCards": "No debit or credit card is attached to this brokerage account.",
+        "Parent.employmentId": "No near-term job change. Parent does not use an employment lock.",
+        "Child.email": "No child mailbox or independent sign-in.",
+        "Child.vault": "No child-managed logins or credentials.",
+        "Child.carrier": "The child has no mobile line.",
+    }
+    case["answers"].update({key: ["na", reason, "na", "na"] for key, reason in exclusions.items()})
+    case["answers"]["Parent.equifax"] = [
+        "unverified", "Parent found an old letter but could not establish current status.", *INCONCLUSIVE]
     case["work"]["Parent.equifax"] = dict(review="2026-01-19", action="Check the parent's current freeze status.",
                                          proof="Equifax shows the parent's freeze is active.", effort="10 min")
     # Review dates here and below are household reminders, never statutory deadlines.
@@ -208,8 +230,10 @@ def inventory(case):
     for key in case["extra"]:
         gaps[key] = ("Parent found a public listing here.", "2026-04-22",
                      "Review this directory's suppression option.", "Original listing no longer visible.")
+    observed_gaps = {"Laptop.patch", "Phone.patch", "OldPlan.acatsFull", "OldPlan.acatsPartial",
+                     "OldPlan.acatsNotice", "Parent.siteA", "Parent.siteB"}
     for key, (answer, review, action, proof) in gaps.items():
-        case["answers"][key] = ["gap", answer]
+        case["answers"][key] = ["gap", answer, *(OBSERVED if key in observed_gaps else UNCHECKED)]
         case["work"][key] = dict(review=review, action=action, proof=proof, effort="15 min")
     case["work"]["Parent.incapacity"]["effort"] = "One consultation"
     case["work"]["Laptop.patch"]["effort"] = "One hour"
@@ -382,19 +406,22 @@ def write_case(folder, case):
 def intake(skill, folder):
     command(skill, "new", folder)
     case = read_case(folder)
-    assert case["version"] == 3 and not case["confirmed"] and not case["history"]
+    assert case["version"] == 4 and not case["confirmed"] and not case["history"]
     inventory(case)
     missing = "Laptop.restore"
     answer, work = case["answers"].pop(missing), case["work"].pop(missing)
 
-    def check_incomplete(prompt):
+    def reject_plan():
         write_case(folder, case)
-        assert prompt in command(skill, "pending", folder, status=2)
-        assert prompt in command(skill, "resume", folder, "--as-of", START, status=2)
         assert not command(skill, "plan", folder, status=1)
         premature = folder.parent / "incomplete"
         command(skill, "checkpoint", folder, premature, "--as-of", START, status=1)
         assert not premature.exists()
+
+    def check_incomplete(prompt):
+        reject_plan()
+        assert prompt in command(skill, "pending", folder, status=2)
+        assert prompt in command(skill, "resume", folder, "--as-of", START, status=2)
 
     missing_ssa = case["answers"].pop("Parent.ssa"), case["work"].pop("Parent.ssa")
     check_incomplete("Parent.ssa")
@@ -405,6 +432,18 @@ def intake(skill, folder):
     answer, work = case["answers"].pop(partial), case["work"].pop(partial)
     check_incomplete(partial)
     case["answers"][partial], case["work"][partial] = answer, work
+    # Even with the original household confirmation, current authority and
+    # consent must both hold. A promised check cannot count as inconclusive.
+    case["confirmed"] = True
+    for key, field, value in (("Child", "authority", "withdrawn"), ("School", "consent", "unresolved")):
+        case["subjects"][key][field] = value
+        reject_plan()
+        case["subjects"][key][field] = "confirmed"
+    old_letter = case["answers"]["Parent.equifax"]
+    case["answers"]["Parent.equifax"] = ["unverified", "I will look at the letter after work.", *UNCHECKED]
+    reject_plan()
+    case["answers"]["Parent.equifax"] = old_letter
+    case["confirmed"] = False
     check_incomplete("Confirm the complete inventory")
     paused = folder.parent / "paused"
     command(skill, "pause", folder, paused, "--as-of", START)
@@ -470,7 +509,15 @@ def replay(skill, output):
                 opening = command(skill, "resume", folder, "--as-of", visit.date)
                 assert previous.name in opening and visit.date in opening
             for key, state, source, note, review in visit.events:
-                case["history"].append(dict(id=key, state=state, date=visit.date, source=source, note=note))
+                # A delivery or reply in this scenario provides no confirmation
+                # of the actual protection. A failed test does give a result.
+                attempt, evidence = {
+                    "submitted": UNCHECKED, "waiting": UNCHECKED, "blocked": UNCHECKED,
+                    "delivered": INCONCLUSIVE, "response": INCONCLUSIVE, "followed-up": INCONCLUSIVE,
+                    "open": INCONCLUSIVE, "verified": OBSERVED, "failed": OBSERVED, "reopened": OBSERVED,
+                }[state]
+                case["history"].append(dict(id=key, state=state, date=visit.date, source=source, note=note,
+                                            attempt=attempt, evidence=evidence))
                 case["work"][key]["review"] = review
                 if key == "Parent.incapacity" and state == "open":
                     case["work"][key].update(action="List questions about the proposed helper for counsel.",

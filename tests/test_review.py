@@ -18,7 +18,8 @@ import review as r
 
 
 def subject(kind, label, owner="A", state="CA", access="authorized"):
-    return dict(kind=kind, label=label, state=state, owner=owner, access=access)
+    scope = "limited" if access == "plan-only" else "confirmed"
+    return dict(kind=kind, label=label, state=state, owner=owner, access=access, authority=scope, consent=scope)
 
 
 def fixture():
@@ -34,16 +35,38 @@ def fixture():
         "Fund": subject("investment", "Retirement")
     })
     case["totals"] = {k: sum(s["kind"] == k for s in case["subjects"].values()) for k in r.KINDS}
-    case["answers"] = {k: ["reported", "Synthetic fixture response"] for k in r.questions(case)}
-    case["answers"]["A.ssa"] = ["reported", "Owner reports SSA dashboard access for A.ssa"]
-    case["answers"]["T.equifax"] = ["unverified", "Delivery recorded without confirmation"]
-    case["answers"]["A.email"] = ["gap", "Only recovery phone is the primary phone"]
+    case["answers"] = {k: ["reported", "Synthetic fixture response", *r.NO_CHECK] for k in r.questions(case)}
+    case["answers"]["A.ssa"] = ["reported", "Owner reports SSA dashboard access for A.ssa", *r.NO_CHECK]
+    case["answers"]["T.equifax"] = ["unverified", "Delivery recorded without confirmation", *r.INCONCLUSIVE]
+    case["answers"]["A.email"] = ["gap", "Only recovery phone is the primary phone", *r.NO_CHECK]
     case["confirmed"] = True
     return case
 
 
 def event(key, status, source="owner", date="2026-05-03"):
-    return dict(id=key, date=date, state=status, source=source, note="Bureau confirmed active freeze." if source == "provider" and status == "verified" else "Synthetic reply")
+    attempt, evidence = r.CHECKED if status == "verified" else r.NO_CHECK
+    return dict(id=key, date=date, state=status, source=source, attempt=attempt, evidence=evidence,
+                note="Bureau confirmed active freeze." if source == "provider" and status == "verified" else "Synthetic reply")
+
+
+def old_format(case, version):
+    case["version"] = version
+    for sub in case["subjects"].values():
+        del sub["authority"], sub["consent"]
+    for entry in case["history"]:
+        del entry["attempt"], entry["evidence"]
+    case["answers"] = {k: case["answers"][k][:2] for k in r.questions(case)}
+    return case
+
+
+def reconcile_fixture(case):
+    """Only for the fictional fixture, whose one inconclusive check we know."""
+    for sub in case["subjects"].values():
+        scope = "limited" if sub["access"] == "plan-only" else "confirmed"
+        sub.update(authority=scope, consent=scope)
+    for key, answer in case["answers"].items():
+        if answer[2:] == list(r.UNRESOLVED):
+            answer[2:] = r.INCONCLUSIVE if key == "T.equifax" else r.NO_CHECK
 
 
 def rows(case):
@@ -78,7 +101,7 @@ class Review(unittest.TestCase):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 r.plan(self.case)
             self.case["answers"][key] = saved
-        self.case["answers"]["home.scope"] = ["reported", "unknown"]
+        self.case["answers"]["home.scope"] = ["reported", "unknown", *r.NO_CHECK]
         with self.assertRaises(ValueError):
             r.plan(self.case)
 
@@ -96,7 +119,7 @@ class Review(unittest.TestCase):
         self.case["extra"]["T.additional"] = ["Additional file?", "P2", "Ask provider."]
         with self.assertRaises(ValueError):
             r.plan(self.case)
-        self.case["answers"]["T.additional"] = ["gap", "No request made"]
+        self.case["answers"]["T.additional"] = ["gap", "No request made", *r.NO_CHECK]
         self.assertEqual(rows(self.case)["T.additional"]["priority"], "P2")
 
     def test_evidence_scoped_and_reopened(self):
@@ -188,7 +211,7 @@ class Review(unittest.TestCase):
 
     def test_checked_but_unverified(self):
         key = "T.equifax"
-        self.case["answers"][key] = ["unverified", "Checked letters privately, no confirmation"]
+        self.case["answers"][key] = ["unverified", "Checked letters privately, no confirmation", *r.INCONCLUSIVE]
         row = rows(self.case)[key]
         self.assertEqual((row["priority"], row["state"]), ("P2", "unverified"))
         self.assertIn("Confirm the current status", row["action"])

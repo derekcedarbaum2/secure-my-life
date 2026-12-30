@@ -6,6 +6,9 @@ import datetime as dt
 import hashlib
 import io
 import json
+import os
+import shutil
+import tempfile
 import unicodedata
 from functools import lru_cache
 from graphlib import TopologicalSorter, CycleError
@@ -13,8 +16,9 @@ import re
 import sys
 from pathlib import Path
 
-VERSION = 3
-LEGACY = (1, 2)
+VERSION = 4
+STAGING_PREFIX = ".sml-incomplete-"
+LEGACY = (1, 2, 3)
 NEW_TOPICS = set("ssa workPlans publicPortals employmentId mailWatch taxPin medicalAccess enrollment retired defenses".split())
 ROOT = Path(__file__).resolve().parents[1]
 PEOPLE = "adult assisted child teen".split()
@@ -29,7 +33,13 @@ GROUPS = {"person": PEOPLE, "grown": PEOPLE[:2], "minor": PEOPLE[2:],
           "otherAccount": ["email", "domain", "service", "insurance", "business"]}
 GROUPS["account"] = GROUPS["money"] + GROUPS["otherAccount"]
 STAGES = ("open prepared submitted delivered waiting followed-up response blocked reported "
-          "verified failed deferred declined reopened").split()
+          "verified failed deferred declined reopened unverified").split()
+SCOPE_VALUES = {"confirmed", "unresolved", "withdrawn", "limited"}
+CHECKED = ("checked", "obtained")
+INCONCLUSIVE = ("checked", "inconclusive")
+NO_CHECK = ("not-checked", "none")
+UNRESOLVED = ("unresolved", "unresolved")
+EXCLUDED = ("na", "na")
 SOURCES = "owner observation provider test agent".split()
 PRIORITIES = ["P1", "P2", "P3"]
 EMPTY = {"", "?", "skip", "skipped", "unknown", "unsure", "later", "tbd", "pending",
@@ -118,6 +128,38 @@ def account_topic(data, key):
     return None
 
 
+def scope_issues(data):
+    """Role describes the relationship. Authority and consent must both be current."""
+    if data["version"] < 4:
+        return []
+    missing = []
+    for key, sub in data["subjects"].items():
+        for field in ("authority", "consent"):
+            value = sub.get(field)
+            need(isinstance(value, str) and value in SCOPE_VALUES, "Check authority and consent fields.")
+            expected = "limited" if sub["access"] == "plan-only" else "confirmed"
+            if value != expected:
+                missing.append(f"Review {field} for {key} or narrow the inventory before continuing.")
+    return missing
+
+
+def scope_reconfirmed(event):
+    return (event["state"] == "reported" and event["source"] == "owner"
+            and normalize(event["note"]) == "scope reconfirmed"
+            and event.get("attempt") != "unresolved")
+
+
+def scope_pending(data):
+    """After validation, suppress prior work and transfers until scope is current."""
+    if data["version"] < 4:
+        return False
+    scope = data["answers"].get("home.scope")
+    if scope_issues(data) or (data["subjects"] and not scope) or (scope and scope[2] == "unresolved"):
+        return True
+    last = next((e for e in reversed(data["history"]) if e["id"] == "home.scope"), None)
+    return last is not None and not scope_reconfirmed(last)
+
+
 def inventory(data):
     need(isinstance(data, dict) and data.keys() - {"visits"} == blank().keys()
          and type(data["version"]) is int and data["version"] in (*LEGACY, VERSION),
@@ -132,22 +174,27 @@ def inventory(data):
     need(len({normalize(key) for key in subjects}) == len(subjects),
          "Use distinct IDs even after case folding and normalization.")
     people = {k for k, v in subjects.items() if v["kind"] in PEOPLE}
-    missing = []
+    missing = scope_issues(data)
+    subject_fields = {"kind", "label", "owner", "access", "state"}
+    if data["version"] >= 4:
+        subject_fields.update(("authority", "consent"))
     if not any(subjects[p]["access"] == "self" for p in people):
         missing.append("Identify the person requesting the review.")
     for key, sub in subjects.items():
         need(slot_id(key) and key.lower() != "home" and sub["kind"] in KINDS,
              "Use a distinct subject ID and supported kind.")
-        need(sub.keys() == {"kind", "label", "owner", "access", "state"}, "Check subject fields.")
+        need(sub.keys() == subject_fields, "Check subject fields.")
         safe_text(sub["label"])
         need(sub["access"] in ("self", "authorized", "guardian", "plan-only", "managed"),
              "Check access scope.")
         need(sub["state"] in STATES and sub["owner"] in people, "Check US state and responsible person.")
+        if data["version"] >= 4 and sub["access"] == "plan-only":
+            need(key in people, "Use planning-only scope for people and exclude their private assets.")
         if sub["access"] == "self":
             need(key == sub["owner"] or key not in people, "Check self ownership.")
-        if key not in people:
+        if key not in people or (data["version"] >= 4 and sub["access"] != "plan-only"):
             need(subjects[sub["owner"]]["access"] != "plan-only",
-                 "Exclude private assets for an absent planning-only person.")
+                 "A planning-only person cannot be responsible for another subject.")
     need(set(data["totals"]) == set(KINDS), "Review all inventory categories.")
     for kind, n in data["totals"].items():
         need(type(n) is int and n >= -1, "Counts must be whole numbers.")
@@ -178,6 +225,9 @@ def questions(data):
                 result[qid] = (prompt, priority, action)
     for qid, row in data["extra"].items():
         subject, key = qid.split(".")
+        if data["version"] >= 4:
+            need(data["subjects"].get(subject, {}).get("access") != "plan-only",
+                 "Keep planning-only subjects limited to the support question.")
         need(subject in {"home", *data["subjects"]} and slot_id(key) and qid not in result,
              "Give each follow-up a unique subject and topic.")
         need(isinstance(row, list) and len(row) == 3 and row[1] in PRIORITIES, "Check the extra question format.")
@@ -205,6 +255,17 @@ NONANSWERS = {normalize(s) for s in EMPTY} | {
     "im not sure yet", "i am not sure yet", "i dont know yet", "dont know yet",
     "i do not know yet", "im unsure", "i am unsure", "skip for now", "skip it", "skip please"
 }
+
+# These are contradiction checks only. Free text can never grant permission,
+# supply a missing field or establish an attempt.
+NO_ATTEMPT = re.compile(
+    r"(?:(?:i|we) )?(?:havent|have not|didnt|did not|never) (?:actually )?"
+    r"(?:check(?:ed)?|look(?:ed)?|verif(?:y|ied))(?: yet)?")
+SCOPE_CONFLICT = re.compile(
+    r"\b(?:no longer (?:authori[sz]ed|have|has|allowed|permitted|act for)|"
+    r"not authori[sz]ed|out of scope|"
+    r"(?:authority|permission|consent|guardianship)(?: for \w+)? "
+    r"(?:(?:was|has|is) )?(?:ended|expired|revoked|withdrawn))\b")
 
 
 BUREAUS = {"equifax", "experian", "transunion"}
@@ -267,25 +328,34 @@ def required_proof(data, key, date):
 
 def effective_event(event, data=None):
     """Keep ambiguous verification open. The original history remains intact."""
+    current = data is not None and data["version"] >= 4
+    if current and event["state"] == "reported" and event.get("attempt") == "unresolved":
+        return dict(event, state="unverified")
     if event["state"] != "verified":
         return event
+    ambiguous = dict(event, state="unverified")
+    if current:
+        ambiguous.update(attempt="checked", evidence="inconclusive")
     if data is not None:
         expected = required_proof(data, event["id"], event["date"])
         if expected:
-            return event if event["note"] == expected else dict(event, state="unverified")
+            return event if event["note"] == expected else ambiguous
     note = normalize(event["note"])
     question = "?" in unicodedata.normalize("NFKC", event["note"])
+    if current and re.search(r"\b(?:received (?:the |our |my )?(?:request|packet|form|letter)|"
+                             r"not enabled|not set up|not in place|not tested|not checked)\b", note):
+        return ambiguous
     if event["id"].split(".")[1] in BUREAUS:
         need(event["source"] == "provider", "A freeze requires a matching bureau confirmation.")
         if question or not confirmed_freeze(event):
-            return dict(event, state="unverified")
+            return ambiguous
     elif question or re.fullmatch(r"(?:provider |carrier )?(?:delivery confirmed|confirmed delivery|"
                                   r"delivered|(?:request|packet|form|letter) (?:was )?delivered)", note):
-        return dict(event, state="unverified")
+        return ambiguous
     elif re.search(r"\b(receipt|acknowledg\w*|submission only|delivery only|request received|"
                    r"not yet|not active|not received|no reply|not completed|not approved|denied|pending|failed|"
                    r"unsuccessful|timed out|not verified|couldnt confirm|no confirmation|did not work|didnt work|not working|not successful|did not pass|didnt pass|not confirmed)\b", note):
-        return dict(event, state="unverified")
+        return ambiguous
     return event
 
 
@@ -334,25 +404,53 @@ def sort_plan(rows, defaults, changes, observations):
     return sorted((index[k] for k in ordered), key=lambda row: tiers.index(row["priority"]))
 
 
+def validate_check(state, attempt, evidence, *, historical=False):
+    """Validate recorded facts. Never infer an attempt or success from prose."""
+    pair = (attempt, evidence)
+    if state == "na":
+        need(pair == EXCLUDED, "An exclusion requires na for both check fields.")
+    elif state == "verified":
+        need(pair == CHECKED, "Verification requires a completed check and obtained evidence.")
+    elif state == "unverified":
+        need(pair in (INCONCLUSIVE, UNRESOLVED), "An unverified answer requires an inconclusive check.")
+        need(not historical or pair == INCONCLUSIVE, "Record the actual inconclusive check.")
+    elif state in {"reported", "gap"}:
+        need(pair in (NO_CHECK, CHECKED, UNRESOLVED),
+             "Use unverified for an inconclusive check. Leave skipped questions open.")
+    else:
+        need(historical and pair in (CHECKED, INCONCLUSIVE, NO_CHECK, UNRESOLVED),
+             "Invalid combination of attempt and evidence.")
+    return pair != UNRESOLVED
+
+
 def review(data):
     missing = inventory(data)
     qs = questions(data)
     answers, work = data["answers"], data["work"]
     need(set(answers) <= qs.keys() and set(work) <= answers.keys(),
          "Scope changed. Reconcile stale IDs and preserve prior history privately.")
+    limited = {normalize(k) for k, sub in data["subjects"].items() if sub["access"] == "plan-only"}
     for custom in work.values():
         need(isinstance(custom, dict) and set(custom) <=
              {"priority", "owner", "action", "proof", "requires", "effort", "review"},
              "Check work overrides.")
         for value in custom.values():
             safe_text(value)
+        if data["version"] >= 4 and "owner" in custom:
+            need(normalize(custom["owner"]) not in limited, "Keep assignments within the approved scope.")
         need(custom.get("priority", "P1") in PRIORITIES, "Use P1, P2 or P3.")
     latest = {}
     for qid, answer in answers.items():
-        need(isinstance(answer, list) and len(answer) == 2 and answer[0] in
+        need(isinstance(answer, list) and len(answer) == (4 if data["version"] >= 4 else 2) and answer[0] in
              ("reported", "gap", "na", "unverified"), "Check answer state and note.")
+        if data["version"] >= 4 and not validate_check(answer[0], answer[2], answer[3]):
+            missing.append(qid + "  Reconcile the prior answer and whether a check was attempted.")
         safe_text(answer[1])
         note = normalize(answer[1])
+        if data["version"] >= 4 and answer[2] != "unresolved":
+            need(not NO_ATTEMPT.fullmatch(note), "A skipped check is not an answer.")
+            if qid == "home.scope":
+                need(not SCOPE_CONFLICT.search(note), "Resolve conflicting authority before planning.")
         need(len(note) >= 3 and note not in NONANSWERS, "Give a concrete answer or leave this question open.")
         if qid == "home.scope":
             need(answer[0] == "reported" and not re.search(
@@ -370,12 +468,24 @@ def review(data):
             missing.append(qid + "  " + question)
     if not data["confirmed"]:
         missing.append("Confirm the complete inventory and all applicable answers with the owner.")
+    event_fields = {"id", "date", "state", "source", "note"}
+    if data["version"] >= 4:
+        event_fields.update(("attempt", "evidence"))
     for event in data["history"]:
-        need(set(event) == {"id", "date", "state", "source", "note"}, "Check event fields.")
+        need(set(event) == event_fields, "Check event fields.")
         key = event["id"]
         need(key in answers and answers[key][0] != "na", "Unmatched event. Resolve attribution first.")
         need(event["state"] in STAGES and event["source"] in SOURCES, "Check event type.")
+        if data["version"] >= 4:
+            validate_check(event["state"], event["attempt"], event["evidence"], historical=True)
+        else:
+            need(event["state"] != "unverified", "Unsupported legacy event type.")
         safe_text(event["note"])
+        if (data["version"] >= 4 and event["state"] in {"verified", "reported", "unverified"}
+                and event["attempt"] != "unresolved"):
+            note = normalize(event["note"])
+            need(len(note) >= 3 and note not in NONANSWERS and not NO_ATTEMPT.fullmatch(note),
+                 "A skipped check cannot establish a result.")
         when = day(event["date"])
         if key in latest:
             need(when >= dt.date.fromisoformat(latest[key]["date"]), "Order events by recording date.")
@@ -384,10 +494,11 @@ def review(data):
                  "Owner reports and agent attempts cannot verify an outcome.")
         latest[key] = effective_event(event, data)
     if "home.scope" in latest:
-        scope = latest["home.scope"]
-        need(scope["state"] == "reported" and scope["source"] == "owner"
-             and normalize(scope["note"]) == "scope reconfirmed",
-             "Scope changed. Review authority and record a fresh owner confirmation.")
+        reconfirmed = scope_reconfirmed(latest["home.scope"])
+        if not reconfirmed and data["version"] >= 4 and not data["confirmed"]:
+            missing.insert(0, "Reconfirm the narrowed scope with the owner before continuing.")
+        else:
+            need(reconfirmed, "Scope changed. Review authority and record a fresh owner confirmation.")
     visits = data.get("visits", [])
     need(isinstance(visits, list), "Expected an ordered check-in list.")
     prev, offset = day(data["date"]), 0
@@ -413,7 +524,7 @@ def plan(data):
     qs, missing, latest = review(data)
     need(not missing, "Intake incomplete. Run pending and resolve every open topic.")
     rows, defaults = [], {}
-    outstanding, uncertain = set(), set()
+    outstanding, uncertain, reopened = set(), set(), set()
     changes, observations = {}, {}
     intake = (dt.date.fromisoformat(data["date"]), -1)
     for i, event in enumerate(data["history"]):
@@ -423,25 +534,30 @@ def plan(data):
         observations[key] = max(intake, stamp)
         if stage in REQUEST_STATES:
             outstanding.add(key)
-        if stage in {"failed", "unverified"}:
+        if data["version"] >= 4 and stage == "reopened" and key != "home.scope":
+            reopened.add(key)
+        if stage in {"failed", "unverified"} and (data["version"] < 4 or key != "home.scope"):
             uncertain.add(key)
         if stage == "verified":
             outstanding.discard(key)
             uncertain.discard(key)
+            reopened.discard(key)
         if stage not in {"verified", "reported"} or key in changes:
             changes[key] = stamp
     for key, (topic, rank, action) in qs.items():
         sub = data["subjects"].get(key.split(".")[0])
-        state, note = data["answers"][key]
+        state, note = data["answers"][key][:2]
+        check = data["answers"][key][2:]
         evidence = data["date"] + " · intake · " + note
         if observations.setdefault(key, intake) > intake:
             ev = latest[key]
             state, note = ev["state"], ev["note"]
+            check = (ev.get("attempt"), ev.get("evidence"))
             evidence = ev["date"] + " · " + ev["source"] + " · " + ev["note"]
         if personal_ssa(data, key) and state == "reported":
             if note != "Owner reports SSA dashboard access for " + key:
                 state = "unverified"
-        if (key in outstanding or key in uncertain) and state == "reported":
+        if (key in outstanding or key in uncertain or key in reopened) and state == "reported":
             state = "unverified"
         custom = data["work"].get(key, {})
         control = account_topic(data, key)
@@ -465,6 +581,9 @@ def plan(data):
                    action=action, proof=control[4] if control else "Record dated evidence for this exact check.",
                    requires="Check authority and prerequisites", effort="Estimate with owner",
                    review="When circumstances change")
+        if data["version"] >= 4:
+            row.update(authority=sub["authority"] if sub else "na", consent=sub["consent"] if sub else "na",
+                       attempt=check[0], evidence_status=check[1])
         if rank in PRIORITIES:
             row.update({k: v for k, v in custom.items() if k != "priority"})
         else:
@@ -513,6 +632,7 @@ def private_path(name):
     need(path.is_absolute() and not path.is_symlink(), "Choose an absolute private path, without symlinks.")
     path = path.resolve()
     for folder in [path, *path.parents]:
+        need(not folder.name.startswith(STAGING_PREFIX), "Ignore interrupted saves. Use a verified checkpoint.")
         need(folder != ROOT and not (folder / ".git").exists() and not
              folder.name.lower().startswith(("dropbox", "onedrive", "googledrive", "google drive",
                                              "icloud", "mobile documents", "cloudstorage")),
@@ -527,12 +647,15 @@ def cell(value):
 
 def export(data, folder):
     rows = plan(data)
+    scope = ["authority", "consent"] if data["version"] >= 4 else []
+    check = ["attempt", "evidence"] if data["version"] >= 4 else []
+    answer_fields = ["id", "state", "note"] + check
     tables = {
         "Plan": (FIELDS, rows),
-        "Inventory": ("id kind label owner access state".split(),
+        "Inventory": ("id kind label owner access state".split() + scope,
                       [dict(id=k, **v) for k, v in data["subjects"].items()]),
-        "History": ("id date state source note".split(), [effective_event(e, data) for e in data["history"]]),
-        "Answers": (["id", "state", "note"], [dict(id=k, state=v[0], note=v[1])
+        "History": ("id date state source note".split() + check, [effective_event(e, data) for e in data["history"]]),
+        "Answers": (answer_fields, [dict(zip(answer_fields, [k, *v]))
                     for k, v in data["answers"].items()])
     }
     folder.mkdir(mode=0o700)
@@ -750,21 +873,36 @@ def csv_copy(rows, data):
     fingerprint = hashlib.sha256(serialized(data)).hexdigest()
     stream = io.StringIO(newline="")
     writer = csv.writer(stream, quoting=csv.QUOTE_ALL)
-    writer.writerow(PROGRESS)
-    writer.writerows([cell(row[k]) for k in PROGRESS[:-1]] + [fingerprint] for row in rows)
+    fields = PROGRESS[:-1]
+    if data["version"] >= 4:
+        fields += ["authority", "consent", "attempt", "evidence_status"]
+    writer.writerow(fields + [PROGRESS[-1]])
+    writer.writerows([cell(row[k]) for k in fields] + [fingerprint] for row in rows)
     return stream.getvalue().encode("utf-8-sig")
 
 
 def save_copy(folder, data, csv_bytes=None):
-    folder.mkdir(mode=0o700)
+    if folder.exists() or folder.is_symlink():
+        raise FileExistsError("Choose a new private output directory.")
     files = {"case.json": serialized(data)}
     if csv_bytes is not None:
         files["Progress.csv"] = csv_bytes
-    for name, body in files.items():
-        target = folder / name
-        with target.open("xb") as f:
-            f.write(body)
-        need(target.read_bytes() == body, "Readback failed. Discard this incomplete copy.")
+    # Only expose a new revision once all of its files have passed readback.
+    stage = Path(tempfile.mkdtemp(dir=folder.parent, prefix=STAGING_PREFIX))
+    try:
+        for name, body in files.items():
+            target = stage / name
+            with target.open("xb") as f:
+                f.write(body)
+                f.flush()
+                os.fsync(f.fileno())
+            need(target.read_bytes() == body, "Readback failed. Discard this incomplete copy.")
+        if folder.exists() or folder.is_symlink():
+            raise FileExistsError("Choose a new private output directory.")
+        stage.rename(folder)
+    except BaseException:
+        shutil.rmtree(stage, ignore_errors=True)
+        raise
 
 
 def intake_receipt(saved):
@@ -776,6 +914,9 @@ def intake_receipt(saved):
 def checkpoint(data, output, as_of, intake=False):
     if intake:
         _, missing, _ = review(data)
+        need(not any("withdrawn" in (s.get("authority"), s.get("consent"))
+                     for s in data["subjects"].values()),
+             "Remove withdrawn subjects and their private information before saving a new copy.")
         need(missing and not data["confirmed"], "Pause is only for unconfirmed intake.")
         check_date(data, as_of)
     else:
@@ -808,9 +949,32 @@ def restore(data, folder, output):
 
 def upgrade(data, output):
     """Leave the original source intact. New topics require fresh answers."""
-    need(isinstance(data, dict) and data.get("version") in LEGACY, "Upgrade a version 1 or 2 working record.")
+    need(isinstance(data, dict) and data.get("version") in LEGACY, "Upgrade a version 1, 2 or 3 working record.")
     review(data)
     current = dict(data, version=VERSION, confirmed=False)
+    current["subjects"] = {}
+    for key, sub in data["subjects"].items():
+        current["subjects"][key] = dict(sub, authority="unresolved", consent="unresolved")
+    current["answers"] = {}
+    for key, answer in data["answers"].items():
+        # A pre-v4 free-text answer never proves that a check took place.
+        check = EXCLUDED if answer[0] == "na" else UNRESOLVED
+        current["answers"][key] = [*answer, *check]
+    current["history"] = []
+    for event in data["history"]:
+        # Preserve the recorded outcome only if both readers accept the evidence.
+        check = UNRESOLVED
+        if event["state"] == "verified":
+            note = normalize(event["note"])
+            if len(note) < 3 or note in NONANSWERS or NO_ATTEMPT.fullmatch(note):
+                # No evidence of any attempt. Preserve the note without giving credit.
+                event = dict(event, state="reopened")
+            elif all(effective_event(event, version)["state"] == "verified" for version in (data, current)):
+                check = CHECKED
+            else:
+                event = dict(event, state="unverified")
+                check = INCONCLUSIVE
+        current["history"].append(dict(event, attempt=check[0], evidence=check[1]))
     # A custom question must never silently become a built-in answer.
     automatic = questions(dict(current, extra={}))
     need(not (automatic.keys() & data["extra"].keys()),
@@ -862,13 +1026,13 @@ def main():
     if args.operation == "pending":
         _, missing, _ = review(data)
         if missing:
-            print("\n".join(missing))
+            print("\n".join(scope_issues(data) or missing))
             sys.exit(2)
         print("Required rows present. Verify the meaning of each answer before presenting a plan.")
     elif args.operation == "resume":
         _, missing, _ = review(data)
         if missing:
-            if data.get("visits"):
+            if data.get("visits") and not scope_pending(data):
                 today = check_date(data, as_of)
                 for key, item in data["work"].items():
                     stamp = item.get("review", "")

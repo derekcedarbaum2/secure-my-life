@@ -26,13 +26,17 @@ The interview checks [unclaimed online access](skills/secure-my-life/references/
 
 ## What does “my account is secure” mean?
 
-Version 3 tracks [each protection](skills/secure-my-life/references/account-checks.md) separately. For each important account, cover ownership, authentication, recovery, telephone security, access permissions, asset movement, alerts and the next review. One answer can cover several checks when it supplies the details. A successful sign-in alone cannot close the rest.
+The interview tracks [each protection](skills/secure-my-life/references/account-checks.md) separately. For each important account, cover ownership, authentication, recovery, telephone security, access permissions, asset movement, alerts and the next review. One answer can cover several checks when it supplies the details. A successful sign-in alone cannot close the rest.
 
 For example, a broker may confirm a lock on full outgoing transfers while a partial transfer inquiry is still waiting for a reply. You can follow up on that request and check alerts independently. Each result has its own evidence and review date or trigger. The interview also covers Login.gov and ID.me separately from government services, IRS permissions, card enrollments in digital wallets and financial app access.
 
 ## Pick up where you left off
 
-Using a saved version 1 or 2 review? Ask the assistant to [upgrade a private copy](skills/secure-my-life/references/records.md) before continuing. Your existing history and review dates carry forward. Only new or unresolved questions need answers.
+Version 4 records **who has authority, whose consent is current, what was checked and what evidence was found** in separate fields. A skipped question stays open. A real attempt without a clear result creates a follow-up. A receipt alone never verifies a protection.
+
+For local and GitHub saves, one structured JSON record preserves the complete history. The readable CSV is rebuilt from it and checked on restore. The workbook uses matching columns for people, answers and events. Choose one primary record so that edits never compete across copies.
+
+Using a saved version 1, 2 or 3 review? Ask the assistant to [upgrade a private copy](skills/secure-my-life/references/records.md) before continuing. Your existing history and review dates carry forward. Only new or unresolved questions need answers.
 
 A household review can run for months. Come back in a private chat and say **“Resume my household review. I have 15 minutes. What changed and who am I waiting on?”** Or ask **“Show just my brokerage. When did we last verify each protection?”** Give the assistant access to the current record through the agreed private channel. You can switch assistants or devices without relying on chat memory.
 

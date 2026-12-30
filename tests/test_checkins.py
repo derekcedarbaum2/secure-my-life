@@ -71,14 +71,14 @@ class ReturnVisit(unittest.TestCase):
             self.assertNotEqual(self.rows()[key]["queue"], "Completed")
 
     def test_revoked_authority_stops_resumption(self):
-        self.data["answers"]["home.scope"] = ["reported", "Authority has been revoked."]
+        self.data["answers"]["home.scope"] = ["reported", "Authority has been revoked.", *r.NO_CHECK]
         with self.assertRaises(ValueError):
             self.show()
 
     def test_restricted_or_blocked_never_selected(self):
         self.data["history"].append(event(self.key, "blocked"))
         for key in ["Work.patch", "B.support"]:
-            self.data["answers"][key] = ["gap", "Ask appropriate owner"]
+            self.data["answers"][key] = ["gap", "Ask appropriate owner", *r.NO_CHECK]
         rows = self.rows()
         for key in ["Work.patch", "B.support", self.key]:
             self.assertEqual(rows[key]["queue"], "Blocked")

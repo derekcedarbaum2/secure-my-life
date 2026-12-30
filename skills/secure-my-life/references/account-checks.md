@@ -4,7 +4,7 @@ If an owner says “My bank uses a security key and sent me a sign-in alert,” 
 
 ## Choose the rows
 
-Use this table **in addition to** the [main catalog](questions.md) for version 3. Apply it in every storage mode, including chat. Use a stable alias per product. Include [old plans and unused access](first-access.md). Use a service alias for each other important profile, including utilities, carriers, password managers and agency portals that need additional controls.
+Use this table **in addition to** the [main catalog](questions.md) for versions 3 and 4. Apply it in every storage mode, including chat. Use a stable alias per product. Include [old plans and unused access](first-access.md). Use a service alias for each other important profile, including utilities, carriers, password managers and agency portals that need additional controls.
 
 - **account** covers email, domain, service, insurance, business, bank, investment and payment. **otherAccount** adds ownership checks to the first five. **money** covers the last three, which already have enrollment in the main catalog. Apply **investment** to each brokerage or retirement product and check eligibility for broker-to-broker transfers.
 - **grown** applies separately to each participating adult, including assisted adults. Keep personal sign-in with that adult. Use the formal representative process when needed. Omit planning-only adults and minors from these personal checks. Ask independently about Login.gov and ID.me. If a provider is unused and unnecessary, record the reason once and use it for the corresponding inapplicable rows. Never require both. Reuse a provider review across an adult's services. Check actual agency access separately.

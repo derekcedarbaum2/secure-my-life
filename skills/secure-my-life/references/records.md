@@ -10,6 +10,8 @@ For a spreadsheet without Python, keep a private working copy of [the blank trac
 
 Pick a new private folder on encrypted storage outside repositories and shared or synced locations. Ask about custom sync paths and recovery after device loss. The optional [Python helper](../scripts/review.py) uses plain files. It checks common paths and some sensitive patterns, cannot identify every exposure and provides no encryption or permission checks on behalf of the owner. It makes no network requests or system changes.
 
+New checkpoints and restored copies are written to a private staging folder and renamed only after readback. After an interruption ignore any `.sml-incomplete-` folder. Check whether the intended final pair exists and restores. If it does, continue from that visit. Otherwise use the prior verified pair and reconcile any intervening actions before saving again. Never retry an underlying action just because a save was interrupted.
+
 The assistant can run these commands from the skill folder with Python 3.9+ or Windows `py -3`. Use actual absolute paths under an existing private parent.
 
 ```sh
@@ -35,7 +37,7 @@ python3 scripts/review.py restore "/absolute/private/fresh" "/absolute/private/n
 
 For a closer look after intake, use **resume --subject** with one exact alias, such as Fund. This view includes the last verification, newer evidence, next step and review timing. An earlier verification can coexist with a failed or overdue check today. Resolve prerequisites in the full record. Return to the full check-in for other accounts, due items and time-limited suggestions. A filtered view never replaces the initial full plan.
 
-## Bring forward a version 1 or 2 review
+## Bring forward a version 1, 2 or 3 review
 
 Keep the old snapshot unchanged. Decode a saved spreadsheet with its original version and restore the checked pair first. If already using a private working folder with only case.json, start there. With the agreed storage scope run the following commands using new private output paths.
 
@@ -44,20 +46,22 @@ python3 scripts/review.py upgrade "/absolute/private/working" "/absolute/private
 python3 scripts/review.py pending "/absolute/private/updated"
 ```
 
-Upgrade keeps prior answers, assignments, dates, events and visits, resets confirmation and adds the new questions. Resolve conflicting custom IDs and all their references on a separate working copy first. Never recycle a prior answer as proof for a different check. Review old due dates while intake is open. Ask only new or unresolved questions and reconfirm before issuing a fresh plan. Use pause for a private interim pair. Keep the previous cloud record until the new plan is confirmed if it contains past work. Compare both histories before replacing any copy. Do not repeat earlier actions.
+Upgrade keeps prior answers, assignments, dates, events and visits, resets confirmation and adds the new questions. Resolve conflicting custom IDs and all their references on a separate working copy first. Never recycle a prior answer as proof for a different check. Review prior dates only after the scope is current. Ask only new or unresolved questions and reconfirm before issuing a fresh plan. Use pause for a private interim pair. Keep the previous cloud record until the new plan is confirmed if it contains past work. Compare both histories before replacing any copy. Do not repeat earlier actions.
 
-For a manual workbook, preserve the original and use a private copy. Match the catalog by ID, add missing topics, set Review A2 to 3 and C2 to false, and set aside the old plan until reconfirmation. If a checksum is present use the checked exchange procedure instead of editing it directly.
+Existing roles do not establish current authority. The upgrade sets every subject, including plan-only participants, and earlier applicable answers to unresolved. Reconfirm both fields for each person and item, including any limited participation. It preserves history, including which verifications remain supported. Recheck scope first. Reconcile each answer privately from the specific facts already recorded, asking only where those facts fall short. Never fill all rows with one default. An unanswered skip stays open. Leave unknown historical check fields unresolved rather than guessing. If an older report remains unresolved, append a new dated result after a fresh check. A previous scope event needs renewed owner confirmation.
+
+For manual tracking, start a new private copy of the version 4 blank workbook, match IDs, add the new fields, keep Review C2 false and set aside the old plan until reconfirmation. Keep the original unchanged. If a checksum is present use the checked exchange procedure instead of editing it directly.
 
 ## Common record model
 
-- **date** is the original intake date in YYYY-MM-DD. Never advance it merely because the user returned. Append history for changed answers. **version** is 3 for new reviews. **confirmed** starts false. Reset when scope, authority or answers change. True requires owner confirmation after complete intake. It grants no permission to act.
+- **date** is the original intake date in YYYY-MM-DD. Never advance it merely because the user returned. Append history for changed answers. **version** is 4 for new reviews. **confirmed** starts false. Reset when scope, authority or answers change. True requires owner confirmation after complete intake. It grants no permission to act.
 - **totals** maps every kind to its count. Start at -1 until asked. Zero requires explicit absence. Include the requester. Keep other adults outside authorized scope in the home.scope summary only, without personal details.
 - **subjects** maps a stable ID to a kind, label, state (two-letter US abbreviation), owner (responsible person ID) and access. People are adult, assisted, teen or child. Items are email, domain, service, mobile, computer, network, tv, iot, bank, payment, investment, insurance, property or business. Include retirement under investment. Use service for other important accounts. Count each shared item once and document additional roles in its answers. IDs start with a letter and use letters, digits, hyphens or underscores up to 24 characters. Reserve home for household questions. Never recycle IDs.
-- **access** is self, authorized, guardian, plan-only or managed. Never inspect or modify plan-only or managed subjects. For a plan-only person, replace all personal topics with one subject.support question about help without account access, plus any explicitly agreed nonprivate follow-ups. Keep private assets out of scope. If someone else's participation is needed, pause that branch and obtain it or explicitly narrow scope.
-- **answers** maps each subject.topic in [the catalog](questions.md) and [account checks](account-checks.md) to [state, concise answer]. Use reported for established facts or existing safeguards without a known gap, gap for missing protection, na for genuine inapplicability with a reason and unverified only for a concrete check lacking conclusive evidence. An unanswered question stays absent and blocks planning. Split mixed outcomes.
+- **access** is self, authorized, guardian, plan-only or managed. Never inspect or modify plan-only or managed subjects. For a plan-only person, replace all personal topics with one subject.support question about help without account access. Keep private assets out of scope. If someone else's participation is needed, pause that branch and obtain it or explicitly narrow scope.
+- **answers** maps each subject.topic in [the catalog](questions.md) and [account checks](account-checks.md) to [state, concise answer, attempt, evidence]. Use reported for established facts or existing safeguards without a known gap, gap for missing protection, na for genuine inapplicability with a reason and unverified only for a concrete check lacking conclusive evidence. An unanswered question stays absent and blocks planning. Split mixed outcomes.
 - **extra** maps new subject.topic IDs to [question, priority, suggested check]. Add separate rows for individual requests, app issues, state obligations, dependencies and other applicable follow-ups. Every extra needs an answer.
 - **work** maps open IDs to tailored priority, owner, action, proof, requires, effort and review. Use a standalone YYYY-MM-DD date for the next timed review or a clear trigger for an event-based review. Put context and the reason for the date in the event note. Keep owner fixed for restricted items. Include risk, current public source title and date, dependencies and the success criterion. Update actions after events. Never deliver generic placeholders.
-- **history** holds dated events in recording order. One ID per person, provider, product and action. Append separate events for each attempt, delivery, reply and correction. Record an earlier occurrence date in the note. States are open, prepared, submitted, delivered, waiting, followed-up, response, blocked, reported, verified, failed, deferred, declined or reopened. Sources are owner, observation, provider, test or agent. Use the newest dated evidence for each row. For same-day changes, append the newer event explicitly. A later intake supersedes older results. Preserve outstanding requests until their outcomes are confirmed. A provider receipt establishes submission only. Verification needs evidence of the actual outcome. Match the bureau and person for every freeze. Keep ambiguous replies unassigned outside the ledger until resolved. Preserve old records privately when scope changes.
+- **history** holds dated events in recording order. One ID per person, provider, product and action. Append separate events for each attempt, delivery, reply and correction. Record an earlier occurrence date in the note. States are open, prepared, submitted, delivered, waiting, followed-up, response, blocked, reported, verified, failed, deferred, declined, reopened or unverified. Include **attempt** and **evidence** on every event. Sources are owner, observation, provider, test or agent. Use the newest dated evidence for each row. For same-day changes, append the newer event explicitly. A later intake supersedes older results. Preserve outstanding requests until their outcomes are confirmed. A provider receipt establishes submission only. Verification needs evidence of the actual outcome. Match the bureau and person for every freeze. Keep ambiguous replies unassigned outside the ledger until resolved. Preserve old records privately when scope changes.
 
 - **visits** is optional for existing records. Each checkpoint appends an object with date and through, the number of history events included. Keep history in recording order. A visit never conveys authorization. When the owner changes scope, preserve the old version privately and reconcile IDs and visit offsets in the new version.
 
@@ -66,22 +70,47 @@ Fictional fragments to merge into the blank record. The second request remains o
 ```json
 {
   "subjects": {
-    "A": {"kind":"adult","label":"Adult A","state":"OR","owner":"A","access":"self"},
-    "C": {"kind":"child","label":"Child C","state":"OR","owner":"A","access":"guardian"}
+    "A": {"kind":"adult","label":"Adult A","state":"OR","owner":"A","access":"self","authority":"confirmed","consent":"confirmed"},
+    "C": {"kind":"child","label":"Child C","state":"OR","owner":"A","access":"guardian","authority":"confirmed","consent":"confirmed"}
   },
   "extra": {"C.innovis":["Was a freeze confirmed for the additional file?","P2","Verify the specific product."]},
   "answers": {
-    "A.equifax":["reported","Owner saw active status"],
-    "C.innovis":["unverified","Checked receipts, no placement confirmation"]
+    "A.equifax":["reported","Owner saw active status","checked","obtained"],
+    "C.innovis":["unverified","Checked receipts, no placement confirmation","checked","inconclusive"]
   },
   "work": {
     "C.innovis":{"priority":"P2","owner":"A","action":"Ask the bureau about the existing request","proof":"Confirmation for this child and product","requires":"Authorized guardian","effort":"15 min","review":"At the stated response date"}
   },
   "history": [
-    {"id":"C.innovis","date":"2026-05-07","state":"delivered","source":"owner","note":"Carrier recorded delivery only"}
+    {"id":"C.innovis","date":"2026-05-07","state":"delivered","source":"owner","note":"Carrier recorded delivery only","attempt":"checked","evidence":"inconclusive"}
   ]
 }
 ```
+
+## Structured fields in every storage mode
+
+Use plain questions with the owner. The assistant translates the answers. The same explicit facts apply to chat, JSON, CSV and manual sheets. In Progress.csv the proof summary stays in evidence and the check result appears in evidence_status.
+
+**Authority** records whether the person can act in this role. **Consent** records permission to include this subject in the review. Use confirmed for each established fact, unresolved if uncertain and withdrawn if it ended. Both must be confirmed for each active person and asset. A single explicit statement can cover several named subjects. A managed device remains administrator-only. Use limited in both fields only for an agreed plan-only person with no private assets. Never treat a past role or a planning conversation as consent to act.
+
+| Situation | State | Attempt | Evidence |
+|---|---|---|---|
+| Known fact or definite gap without a check, such as never enrolling | reported or gap | not-checked | none |
+| Owner checked and found a specific setting on or off | reported or gap | checked | obtained |
+| Checked a specific source but could not establish the result | unverified | checked | inconclusive |
+| Inapplicable with a reason | na | na | na |
+| Independently confirmed outcome, history only | verified | checked | obtained |
+| Prior applicable answer needing reconciliation | keep prior state | unresolved | unresolved |
+
+A skip, a future intention or a bare “I don't know” leaves the answer absent and blocks the plan. Never turn it into a gap. A checked but inconclusive result needs a note identifying what was checked and what is still missing. An owner statement alone cannot verify anything. For other history stages use the pair corresponding to the check actually performed. Keep a reply or receipt separate from the requested outcome. Never close a reopened check from an untested assurance.
+
+## Narrowing scope when permission changes
+
+Stop the affected branch before displaying private details or processing replies. Do not save or transfer withdrawn data. Keep the prior revision untouched. If authorized to separate records, use only the necessary IDs and filters to create a fresh private working copy of the remaining scope. If separation is unsafe, start a clean intake for the authorized subset. Never forward another person's material or assume a new representative has consented.
+
+1. Remove excluded people and their linked items, including shared portals used for them. Reconcile totals, extra, answers, work, dependencies, shared notes and history. Check for references outside the removed IDs. Retain unrelated dates and evidence. For each visit set through to the number of retained events in its original prefix.
+2. Set confirmed false. Record only current authorized scope in home.scope. If previously answered, append a reopened home.scope event dated today with source owner and the relevant check fields. Use pause locally when authorized. Withhold prior task details and dates until scope is current. Keep retained work out of an unconfirmed sheet. Offer a short handoff and one question, with no plan.
+3. After the owner explicitly confirms the revised inventory, append a reported owner event with note `Scope reconfirmed`, attempt not-checked and evidence none. Resolve any remaining intake gaps before setting confirmed true and regenerating the full plan.
 
 ## Returning to an existing record
 
@@ -124,7 +153,7 @@ An employment review does not assert Self Lock is on. A mail review does not ass
 
 ## Private cloud spreadsheet
 
-Use a blank copy of the tracker or create the nine tabs below if the connector cannot import it. For an existing eight-tab tracker, offer to add Visits and extend the History and Plan dropdowns for followed-up, response and blocked. Keep the original rows intact. Make the copy only after checking the destination and getting permission. Verify tab names, headers, plain-text fields, dropdowns and filters after conversion. Rebuild missing controls from the record model or check entries manually. Never upload a populated local record as a shortcut.
+Use a blank copy of the tracker or create the nine tabs below if the connector cannot import it. For an older tracker, follow the upgrade procedure above. Keep the original rows intact. Make the copy only after checking the destination and getting permission. Verify tab names, headers, plain-text fields, dropdowns and filters after conversion. Rebuild missing controls from the record model or check entries manually. Never upload a populated local record as a shortcut.
 
 Use a supported connector or the owner's authorized interface. The skill does not include credentials or a cloud client. Explain that aliases still reveal sensitive patterns, and cloud providers may retain prior versions. Obtain permission for the named destination, scope and writes. Never enable link sharing or invite anyone by default.
 
@@ -137,11 +166,11 @@ Use a supported connector or the owner's authorized interface. The skill does no
 |---|---|
 | Review | version, date, confirmed, scope, next question |
 | Totals | kind, count |
-| Inventory | id, kind, label, owner, access, state |
+| Inventory | id, kind, label, owner, access, state, authority, consent |
 | Extra | id, question, priority, suggested check |
-| Answers | id, state, note |
+| Answers | id, state, note, attempt, evidence |
 | Work | id, priority, owner, action, proof, requires, effort, review |
-| History | id, date, state, source, note |
+| History | id, date, state, source, note, attempt, evidence |
 | Plan | id, priority, subject, owner, topic, state, evidence, action, proof, requires, effort, review |
 | Visits | date, through |
 

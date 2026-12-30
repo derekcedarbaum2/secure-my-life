@@ -1,4 +1,5 @@
 """Offline account protection checks. All records and evidence are synthetic."""
+import copy
 from contextlib import redirect_stdout
 from io import StringIO
 import json
@@ -6,7 +7,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from test_review import event, fixture, r, rows, subject
+from test_review import old_format, reconcile_fixture, event, fixture, r, rows, subject
 import sheet
 
 
@@ -19,7 +20,7 @@ def add_subject(case, alias, kind, **kwargs):
     case["totals"][kind] += 1
     for key in r.questions(case):
         if key.startswith(alias + "."):
-            case["answers"][key] = ["gap", "Protection missing on this fictional product"]
+            case["answers"][key] = ["gap", "Protection missing on this fictional product", *r.NO_CHECK]
 
 
 class AccountChecks(unittest.TestCase):
@@ -83,7 +84,7 @@ class AccountChecks(unittest.TestCase):
         self.assertEqual(result["Bank.recheck"]["queue"], "Ready")
 
     def test_agency_proof_independent_of_identity_provider(self):
-        self.case["answers"]["A.ssa"] = ["gap", "Has a login only"]
+        self.case["answers"]["A.ssa"] = ["gap", "Has a login only", *r.NO_CHECK]
         self.case["history"] = [confirmed("A.loginGov"), confirmed("A.idMe"),
                                 dict(confirmed("A.idMe"), id="A.irsAccess"),
                                 dict(confirmed("A.loginGov"), id="A.ssa")]
@@ -126,7 +127,7 @@ class AccountChecks(unittest.TestCase):
         self.case["extra"][key] = ["Which rights does the second app have?", "P2", "Check the grant."]
         with self.assertRaises(ValueError):
             r.plan(self.case)
-        self.case["answers"][key] = ["unverified", "Checked bank settings but grant scope was missing"]
+        self.case["answers"][key] = ["unverified", "Checked bank settings but grant scope was missing", *r.INCONCLUSIVE]
         self.case["history"] = [dict(confirmed("Bank.dataSharing"), id=key)]
         self.assertEqual(rows(self.case)[key]["state"], "unverified")
         self.case["history"].append(confirmed(key))
@@ -157,7 +158,8 @@ class AccountChecks(unittest.TestCase):
         old["answers"] = {k: old["answers"][k] for k in r.questions(old)}
         old["history"] = [event("Fund.transfers", "submitted"), event("Bank.signIn", "verified", "test")]
         old["work"]["Fund.transfers"] = {"review": "2026-05-25"}
-        saved, restored, new = (self.base / name for name in ("v2", "working", "v3"))
+        old_format(old, 2)
+        saved, restored, new = (self.base / name for name in ("v2", "working", "v4"))
         r.checkpoint(old, saved, "2026-05-11")
         before = json.loads((saved / "case.json").read_bytes())
         (self.base / "tabs.json").write_text(json.dumps(sheet.encode_native(saved)))
@@ -165,11 +167,14 @@ class AccountChecks(unittest.TestCase):
         r.restore(before, self.base / "pair", restored)
         r.upgrade(json.loads((restored / "case.json").read_bytes()), new)
         current = json.loads((new / "case.json").read_bytes())
-        self.assertEqual(current, dict(before, confirmed=False, version=3))
+        self.assertEqual(current["version"], 4)
+        self.assertFalse(current["confirmed"])
+        self.assertEqual(old_format(copy.deepcopy(current), 2), dict(before, confirmed=False))
+        reconcile_fixture(current)
         self.assertNotIn("Bank.authentication", current["answers"])
         self.assertIn("Bank.signIn", current["answers"])
         for key in r.questions(current):
-            current["answers"].setdefault(key, ["gap", "Missing protection in simulation"])
+            current["answers"].setdefault(key, ["gap", "Missing protection in simulation", *r.NO_CHECK])
         with self.assertRaises(ValueError):
             r.plan(current)
         current["confirmed"] = True

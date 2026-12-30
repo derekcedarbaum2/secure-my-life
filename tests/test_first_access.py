@@ -9,7 +9,7 @@ import unittest
 from xml.etree import ElementTree
 from zipfile import ZipFile
 
-from test_review import SKILL, event, fixture, r, rows
+from test_review import old_format, reconcile_fixture, SKILL, event, fixture, r, rows
 import sheet
 
 
@@ -20,7 +20,7 @@ def legacy():
     case["answers"] = {k: v for k, v in case["answers"].items() if k in required}
     case["work"]["T.equifax"] = {"review": "2026-05-18", "effort": "15 min"}
     case["history"] = [event("T.equifax", "submitted")]
-    return case
+    return old_format(case, 1)
 
 
 class FirstAccess(unittest.TestCase):
@@ -52,10 +52,10 @@ class FirstAccess(unittest.TestCase):
             r.plan(self.case)
 
     def test_assisted_adult_keeps_own_login(self):
-        self.case["subjects"]["B"]["access"] = "authorized"
-        self.case["answers"].update({k: ["reported", "Other checks reviewed"]
+        self.case["subjects"]["B"].update(access="authorized", authority="confirmed", consent="confirmed")
+        self.case["answers"].update({k: ["reported", "Other checks reviewed", *r.NO_CHECK]
                                      for k in r.questions(self.case) if k.startswith("B.")})
-        self.case["answers"]["B.ssa"] = ["gap", "Never registered"]
+        self.case["answers"]["B.ssa"] = ["gap", "Never registered", *r.NO_CHECK]
         result = rows(self.case)
         self.assertEqual(result["A.ssa"]["priority"], "Reported")
         self.assertEqual(result["B.ssa"]["owner"], "B")
@@ -66,7 +66,7 @@ class FirstAccess(unittest.TestCase):
 
     def test_overstated_confirmation(self):
         key = "A.ssa"
-        self.case["answers"][key] = ["reported", "Already uses Login.gov"]
+        self.case["answers"][key] = ["reported", "Already uses Login.gov", *r.NO_CHECK]
         self.assertEqual(rows(self.case)[key]["state"], "unverified")
         e = event(key, "verified", "test")
         self.case["history"] = [e]
@@ -133,7 +133,12 @@ class FirstAccess(unittest.TestCase):
         self.cli("plan", working, status=1)
         self.cli("upgrade", working, current)
         fresh = json.loads((current / "case.json").read_bytes())
-        self.assertEqual(fresh, dict(json.loads(before["case.json"]), confirmed=False, version=r.VERSION))
+        self.assertEqual(fresh["version"], r.VERSION)
+        self.assertFalse(fresh["confirmed"])
+        self.assertEqual(old_format(copy.deepcopy(fresh), 1), dict(json.loads(before["case.json"]), confirmed=False))
+        self.assertTrue(r.scope_issues(fresh))
+        reconcile_fixture(fresh)
+        (current / "case.json").write_bytes(r.serialized(fresh))
         gaps = self.cli("pending", current, status=2)
         self.assertIn("A.ssa", gaps)
         for key in ("A.tax  ", "T.ssa", "B.ssa"):
@@ -144,7 +149,7 @@ class FirstAccess(unittest.TestCase):
         self.assertIn("T.equifax", prompt)
         self.assertNotIn("Next for review", prompt)
         for key in r.questions(fresh):
-            fresh["answers"].setdefault(key, ["gap", "Missing control in test"])
+            fresh["answers"].setdefault(key, ["gap", "Missing control in test", *r.NO_CHECK])
         with self.assertRaises(ValueError):
             r.plan(fresh)
         fresh["confirmed"] = True
