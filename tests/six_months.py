@@ -33,6 +33,7 @@ def inventory(case):
         "Phone": ("mobile", "Personal phone", "self"),
         "Laptop": ("computer", "Personal laptop", "self"),
         "Router": ("network", "Home gateway", "self"),
+        "OldPlan": ("investment", "Former workplace retirement plan", "self"),
         "Bank": ("bank", "Checking account", "self"),
         "Policy": ("insurance", "Renters policy", "self"),
         "Rental": ("property", "Rented apartment", "self"),
@@ -47,6 +48,18 @@ def inventory(case):
         "Parent.siteB": ["Did directory B suppress the listing?", "P3", "Check the original listing."],
     }
     reported = {
+        "home.retired": "No spare devices or obsolete backup jobs. Old phone was unlinked at trade-in.",
+        "Parent.publicPortals": "State tax and motor vehicle access recognized. No other eligible state or federal portals.",
+        "Parent.medicalAccess": "Parent recognizes health plan claims and provider access. No unexpected proxies.",
+        "Parent.mailWatch": "Only parent receives mail. Chose paper notices with no digital previews.",
+        "Parent.taxPin": "Parent privately retrieved the current year filing PIN.",
+        "Child.medicalAccess": "Guardian reviewed the child proxy and the expected benefit statements.",
+        "Child.taxPin": "Guardian checked the current dependent filing protection privately.",
+        "Laptop.defenses": "Built-in protections enabled. Remote administration off and no exceptions.",
+        "OldPlan.investing": "Parent checked distributions, beneficiaries and transfer restrictions with administrator by phone.",
+        "OldPlan.signIn": "Only parent entitled. Confirmed the administrator recovery route on paper.",
+        "Parent.workPlans": "One former employer plan identified. Access tracked separately on the product.",
+        "Bank.enrollment": "Parent controls the sole online banking profile. No other authorized owners.",
         "home.goals": "Protect school pickup, family photos and rent payments. Weekend downtime is fine.",
         "home.scope": "One Oregon parent acting for self and as guardian for one child. No other adults.",
         "home.access": "A spare sign-in factor and a paper contact list are available away from the phone.",
@@ -85,6 +98,7 @@ def inventory(case):
     }
     case["answers"] = {key: ["reported", answer] for key, answer in reported.items()}
     case["answers"].update({
+        "Parent.employmentId": ["na", "No near-term job change. Parent does not use an employment lock."],
         "Child.email": ["na", "No child mailbox or independent sign-in."],
         "Child.vault": ["na", "No child-managed logins or credentials."],
         "Child.carrier": ["na", "The child has no mobile line."],
@@ -94,12 +108,18 @@ def inventory(case):
                                          proof="Equifax shows the parent's freeze is active.", effort="10 min")
     # Review dates here and below are household reminders, never statutory deadlines.
     gaps = {
+        "Parent.ssa": ("Parent has a sign-in provider but never accessed Social Security.", "2026-01-19",
+                       "Parent checks personal access privately through SSA.", "Check personal dashboard access."),
+        "OldPlan.enrollment": ("A paper-only former workplace plan has no known online access.", "2026-02-02",
+                             "Ask the plan administrator about registration.", "Owner controls the plan login."),
         "Laptop.restore": ("Files backed up nightly but no restore test.", "2026-01-19",
                            "Recover a harmless sample to a separate folder.", "Recovered sample opens."),
         "Laptop.patch": ("Supported laptop has a pending system upgrade.", "2026-02-18",
                          "Check upgrade readiness after recovery works.", "New build running and ordinary apps work."),
         "Phone.patch": ("Supported phone has a pending store update.", "2026-01-19",
                         "Review the pending app update.", "Updated app opens on the supported phone."),
+        "OldPlan.transfers": ("Check destinations after reaching the plan.", "2026-02-18",
+                              "Reconcile distribution instructions privately.", "Only recognized destinations."),
         "Bank.transfers": ("Rent is the only scheduled transfer. Alert delivery has never been tested.", "2026-02-02",
                            "Use a test alert without moving money.", "Expected notification arrives."),
         "Parent.incapacity": ("Health directive in place. No backup authority for bills.", "2026-05-06",
@@ -116,6 +136,7 @@ def inventory(case):
         case["work"][key] = dict(review=review, action=action, proof=proof, effort="15 min")
     case["work"]["Parent.incapacity"]["effort"] = "One consultation"
     case["work"]["Laptop.patch"]["effort"] = "One hour"
+    case["work"]["OldPlan.transfers"]["requires"] = "OldPlan.enrollment"
     case["work"]["Laptop.patch"]["requires"] = "Laptop.restore"
 
 
@@ -139,32 +160,42 @@ VISITS = (
           "Planning waited for the answer and owner confirmation. The upgrade depends on recovery.",
           (), {"Laptop.patch": ("Blocked",), "Parent.equifax": ("Follow up",)}),
     Visit("2026-01-19", "The parent mailed one packet to each bureau. A restored file would not open.",
-          "Three requests are waiting. The parent's own confirmation leaves the child's files open.",
+          "Three child requests, SSA access and old plan registration are waiting. The parent’s freeze remains separate.",
           tuple((key, "submitted", "owner", "Guardian mailed one packet.", "2026-02-10") for key in CHILD_FILES) + (
               freeze("Parent.equifax"),
+              ("Parent.ssa", "waiting", "owner", "Owner awaiting identity verification.", "2026-02-02"),
+              ("OldPlan.enrollment", "submitted", "owner", "Asked the former administrator about access.", "2026-02-02"),
               ("Laptop.restore", "failed", "test", "Restored sample would not open.", "2026-02-02"),
               ("Phone.patch", "verified", "observation", "Current app version opened normally.", "2026-04-15"),
           ), {"Laptop.patch": ("Blocked",), "Parent.equifax": ("Completed",),
+              "Parent.ssa": ("Waiting",), "OldPlan.enrollment": ("Waiting",), "OldPlan.transfers": ("Blocked",),
               **{key: ("Waiting", "Upcoming") for key in CHILD_FILES}}),
     Visit("2026-02-02", "Tracking showed all three deliveries. TransUnion sent only a receipt.",
-          "No child freeze is confirmed. A second restore worked and cleared the laptop upgrade.",
+          "The login provider replied but SSA access remains open. Old plan follow-up sent. A second restore worked.",
           tuple((key, "delivered", "observation", "Carrier recorded packet delivery.", "2026-02-10")
                 for key in CHILD_FILES) + (
+              ("Parent.ssa", "response", "provider", "Identity provider only. SSA access still untested.", "2026-02-18"),
+              ("OldPlan.enrollment", "followed-up", "owner", "No reply. Called existing administrator.", "2026-02-18"),
               ("Child.transunion", "response", "provider", "Receipt only. No placement decision.", "2026-02-18"),
               ("Laptop.restore", "verified", "test", "Separate copy opened and matched the sample.", "2026-07-01"),
               ("Bank.transfers", "verified", "test", "Test alert arrived. Scheduled rent unchanged.", "2026-08-03"),
-          ), {"Child.equifax": ("Waiting", "Upcoming"), "Child.experian": ("Waiting", "Upcoming"),
+          ), {"Parent.ssa": ("Follow up",), "OldPlan.enrollment": ("Waiting",),
+              "Child.equifax": ("Waiting", "Upcoming"), "Child.experian": ("Waiting", "Upcoming"),
               "Child.transunion": ("Follow up", "Upcoming"),
               "Laptop.restore": ("Completed",), "Laptop.patch": ("Ready",), "Bank.transfers": ("Completed",)}),
     Visit("2026-02-18", "Equifax confirmed the child's freeze. Experian was silent and the receipt review came due.",
-          "Only Equifax closed. Experian is overdue and TransUnion needs a status check today.",
+          "SSA and former-plan access confirmed separately. Only Equifax closed for the child. Experian is overdue.",
           (freeze("Child.equifax"),
+           ("Parent.ssa", "verified", "test", "SSA dashboard access confirmed for Parent.ssa", "2026-08-18"),
+           ("OldPlan.enrollment", "verified", "test", "Product access confirmed for OldPlan.enrollment", "2026-08-18"),
            ("Laptop.patch", "verified", "observation", "New system build running and routine apps open.", "2026-08-18")),
-          {"Child.equifax": ("Completed",), "Child.experian": ("Follow up", "Overdue"),
+          {"Parent.ssa": ("Completed",), "OldPlan.enrollment": ("Completed",),
+           "Child.equifax": ("Completed",), "Child.experian": ("Follow up", "Overdue"),
            "Child.transunion": ("Follow up", "Today"), "Laptop.patch": ("Completed",)}),
     Visit("2026-03-04", "TransUnion confirmed placement. The guardian asked Experian about the existing request.",
           "Two child freezes confirmed. Experian's new follow-up date is March 18.",
           (freeze("Child.transunion"),
+           ("OldPlan.transfers", "verified", "observation", "Only recognized distribution instructions.", "2026-08-18"),
            ("Child.experian", "followed-up", "owner", "Asked about the original packet.", "2026-03-18")),
           {"Child.transunion": ("Completed",), "Child.experian": ("Waiting", "Upcoming")}),
     Visit("2026-03-25", "The revised Experian review date passed without a reply.",
@@ -241,7 +272,7 @@ def write_case(folder, case):
 def intake(skill, folder):
     command(skill, "new", folder)
     case = read_case(folder)
-    assert case["version"] == 1 and not case["confirmed"] and not case["history"]
+    assert case["version"] == 2 and not case["confirmed"] and not case["history"]
     inventory(case)
     missing = "Laptop.restore"
     answer, work = case["answers"].pop(missing), case["work"].pop(missing)
@@ -255,6 +286,9 @@ def intake(skill, folder):
         command(skill, "checkpoint", folder, premature, "--as-of", START, status=1)
         assert not premature.exists()
 
+    missing_ssa = case["answers"].pop("Parent.ssa"), case["work"].pop("Parent.ssa")
+    check_incomplete("Parent.ssa")
+    case["answers"]["Parent.ssa"], case["work"]["Parent.ssa"] = missing_ssa
     check_incomplete(missing)
     case["answers"][missing], case["work"][missing] = answer, work
     check_incomplete("Confirm the complete inventory")
@@ -351,6 +385,8 @@ def replay(skill, output):
         previous = checkpoint
 
     assert case["date"] == visits[0]["date"] == START and visits[-1]["date"] == END
+    assert "Child.ssa" not in case["answers"]
+    assert "Parent.ssa" in case["answers"] and "OldPlan.enrollment" in case["answers"]
     assert [v["gap_days"] for v in visits[1:] if not 14 <= v["gap_days"] <= 21] == [28]
     submitted = Counter(e["id"] for e in case["history"] if e["state"] == "submitted")
     assert all(submitted[key] == 1 for key in CHILD_FILES)

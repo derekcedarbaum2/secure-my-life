@@ -4,6 +4,8 @@ Use for a new synchronized tracker or moving a verified pair between private loc
 
 ## Before any transfer
 
+For an older tracker, retain its original version while decoding and verifying the saved pair. [Upgrade a restored working copy](records.md) before a new interview or plan. Never change the version cell on a signed-off snapshot. Until confirmation, keep any earlier work in the last verified tracker and save the unfinished upgrade as a separate private intake pause if authorized.
+
 - Follow [the storage checks](records.md). Get approval for the specific source, destination and any local staging. Use the agreed private owner account and check the actual parent folder, link access, group access, publishing and owner before and after saving. Never use an automatic share action.
 - Pick **one** primary record. If the owner requests a second copy, agree which one leads and keep the last verified revision of each privately. Read the latest revision and the current table contents before writing. If either changed unexpectedly, stop, keep both versions and reconcile by topic and event. Do not choose the newest timestamp automatically.
 - A real household can use [private GitHub](github.md) or a spreadsheet independently. For both, commit one approved pair and write the matching spreadsheet snapshot. Verify each independently. If either save fails, report the exact unsynced destination and last verified date. Resume by checking what actually landed. Never repeat the underlying request, payment or device action.

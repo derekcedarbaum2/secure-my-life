@@ -62,7 +62,7 @@ class TrackerExchange(unittest.TestCase):
         tabs = json.loads(encoded.stdout)
         self.assertTrue(all(isinstance(cell, str) for grid in tabs.values()
                             for row in grid for cell in row))
-        self.assertEqual(tabs["Review"][1][:3], ["1", "2026-05-01", "true"])
+        self.assertEqual(tabs["Review"][1][:3], ["2", "2026-05-01", "true"])
         self.assertEqual(tabs["Visits"][1:], [["2026-05-03", "1"], ["2026-05-21", "2"]])
         self.assertEqual(tabs["History"][-1][2], "verified")
         self.assertEqual(tabs["Work"][1][3], "Prepare first packet")
@@ -110,7 +110,7 @@ class TrackerExchange(unittest.TestCase):
 
     def test_native_numbers_only_in_integer_fields(self):
         tabs = self.save()
-        tabs["Review"][1][0] = 1
+        tabs["Review"][1][0] = 2
         for name in ("Totals", "Visits"):
             for row in tabs[name][1:]:
                 row[1] = int(row[1])
@@ -128,7 +128,7 @@ class TrackerExchange(unittest.TestCase):
         result = self.cli("encode-native", self.saved)
         self.assertEqual(result.returncode, 0, result.stderr)
         tabs = json.loads(result.stdout)
-        self.assertEqual(tabs["Review"][1][:3], [1, "2026-05-01", "true"])
+        self.assertEqual(tabs["Review"][1][:3], [2, "2026-05-01", "true"])
         self.assertEqual(tabs["Visits"][-1], ["2026-05-21", 130])
         self.assertGreater(len(tabs["Review"]), 2)
         for name, grid in tabs.items():

@@ -12,6 +12,8 @@ import re
 import sys
 from pathlib import Path
 
+VERSION = 2
+NEW_TOPICS = set("ssa workPlans publicPortals employmentId mailWatch taxPin medicalAccess enrollment retired defenses".split())
 ROOT = Path(__file__).resolve().parents[1]
 PEOPLE = "adult assisted child teen".split()
 ITEMS = "email domain service mobile computer network tv iot bank payment investment insurance property business".split()
@@ -45,7 +47,7 @@ def unique(pairs):
 
 
 def blank():
-    return dict(version=1, date=dt.date.today().isoformat(), confirmed=False,
+    return dict(version=VERSION, date=dt.date.today().isoformat(), confirmed=False,
                 totals=dict.fromkeys(KINDS, -1), subjects={}, extra={},
                 answers={}, work={}, history=[])
 
@@ -80,7 +82,7 @@ def rules():
         need(group in {*KINDS, *GROUPS, "CA", "home"} and priority in PRIORITIES,
              "Bad catalog group or priority.")
         rows.append((group, key, question, priority, action))
-    need(len(rows) >= 43, "Incomplete question catalog.")
+    need(len(rows) >= 43 + len(NEW_TOPICS) and NEW_TOPICS <= {row[1] for row in rows}, "Incomplete question catalog.")
     return rows
 
 
@@ -90,8 +92,8 @@ def slot_id(value):
 
 def inventory(data):
     need(isinstance(data, dict) and data.keys() - {"visits"} == blank().keys()
-         and type(data["version"]) is int and data["version"] == 1,
-         "Expected the version 1 interview fields.")
+         and type(data["version"]) is int and data["version"] in (1, VERSION),
+         "Expected a supported interview version.")
     for field in ["subjects", "answers", "work", "extra", "totals"]:
         need(isinstance(data[field], dict), "Expected an object for " + field)
     need(isinstance(data["history"], list), "Expected an event list.")
@@ -139,7 +141,7 @@ def questions(data):
         if kind in PEOPLE and sub["state"] == "CA":
             groups.add("CA")
         for group, topic, prompt, priority, action in catalog:
-            if group in groups:
+            if group in groups and (data["version"] >= 2 or topic not in NEW_TOPICS):
                 qid = key + "." + topic
                 need(qid not in result, "Question collision.")
                 result[qid] = (prompt, priority, action)
@@ -202,10 +204,36 @@ def confirmed_freeze(event):
     return bool(re.fullmatch(statement, normalize(event["note"])))
 
 
-def effective_event(event):
+def personal_ssa(data, key):
+    return (data["version"] >= 2 and key.endswith(".ssa") and key not in data["extra"]
+            and data["subjects"][key.split(".")[0]]["kind"] in GROUPS["grown"])
+
+
+def required_proof(data, key, date):
+    """Require a service-specific outcome for the exact built-in row."""
+    if data["version"] < 2 or key in data["extra"]:
+        return None
+    prefix = {
+        "ssa": "SSA dashboard access confirmed",
+        "workPlans": "Workplace plan access checked",
+        "medicalAccess": "Health access and claims checked",
+        "enrollment": "Product access confirmed",
+        "publicPortals": "Applicable agency access checked",
+        "taxPin": date[:4] + " IP PIN retrieval confirmed",
+        "mailWatch": "Mail access checked",
+        "employmentId": "Employment identity checks completed",
+    }.get(key.split(".")[1])
+    return prefix + " for " + key if prefix else None
+
+
+def effective_event(event, data=None):
     """Keep ambiguous verification open. The original history remains intact."""
     if event["state"] != "verified":
         return event
+    if data is not None:
+        expected = required_proof(data, event["id"], event["date"])
+        if expected:
+            return event if event["note"] == expected else dict(event, state="unverified")
     note = normalize(event["note"])
     question = "?" in unicodedata.normalize("NFKC", event["note"])
     if event["id"].split(".")[1] in BUREAUS:
@@ -315,7 +343,7 @@ def review(data):
         if event["state"] == "verified":
             need(event["source"] in {"observation", "provider", "test"},
                  "Owner reports and agent attempts cannot verify an outcome.")
-        latest[key] = effective_event(event)
+        latest[key] = effective_event(event, data)
     if "home.scope" in latest:
         scope = latest["home.scope"]
         need(scope["state"] == "reported" and scope["source"] == "owner"
@@ -351,7 +379,7 @@ def plan(data):
     intake = (dt.date.fromisoformat(data["date"]), -1)
     for i, event in enumerate(data["history"]):
         key = event["id"]
-        stage = effective_event(event)["state"]
+        stage = effective_event(event, data)["state"]
         stamp = (dt.date.fromisoformat(event["date"]), i)
         observations[key] = max(intake, stamp)
         if stage in REQUEST_STATES:
@@ -369,14 +397,20 @@ def plan(data):
         evidence = data["date"] + " · intake · " + note
         if observations.setdefault(key, intake) > intake:
             ev = latest[key]
-            state = ev["state"]
+            state, note = ev["state"], ev["note"]
             evidence = ev["date"] + " · " + ev["source"] + " · " + ev["note"]
+        if personal_ssa(data, key) and state == "reported":
+            if note != "Owner reports SSA dashboard access for " + key:
+                state = "unverified"
         if (key in outstanding or key in uncertain) and state == "reported":
             state = "unverified"
         custom = data["work"].get(key, {})
         rank = custom.get("priority", rank)
         owner = sub["owner"] if sub else "household"
-        if sub and sub["access"] in {"plan-only", "managed"}:
+        if personal_ssa(data, key):
+            owner = key.split(".")[0]
+            need(custom.get("owner", owner) == owner, "Only the adult can establish personal SSA access.")
+        elif sub and sub["access"] in {"plan-only", "managed"}:
             owner = "owner only" if sub["access"] == "plan-only" else "administrator only"
             need("owner" not in custom or custom["owner"] == owner, "Do not override restricted ownership.")
         defaults[key] = rank
@@ -404,6 +438,15 @@ def plan(data):
             row["action"] = "Review the blocker with the responsible person before proceeding."
         if state == "response":
             row["action"] = "Resolve the provider reply on the existing request. Do not send a duplicate."
+        if key.endswith(".taxPin") and key not in data["extra"] and data["version"] >= 2:
+            stamp = latest[key]["date"] if key in latest else data["date"]
+            if state in {"verified", "reported"}:
+                annual = dt.date(day(stamp).year + 1, 1, 1)
+                check = row["review"].strip()
+                if timing(check, annual) in {"Trigger", "Upcoming"}:
+                    row["review"] = annual.isoformat()
+        if personal_ssa(data, key):
+            row["proof"] = "Personal SSA dashboard reached privately for " + owner + ". Check recovery separately."
         rows.append(row)
     return sort_plan(rows, defaults, changes, observations)
 
@@ -445,7 +488,7 @@ def export(data, folder):
         "Plan": (FIELDS, rows),
         "Inventory": ("id kind label owner access state".split(),
                       [dict(id=k, **v) for k, v in data["subjects"].items()]),
-        "History": ("id date state source note".split(), [effective_event(e) for e in data["history"]]),
+        "History": ("id date state source note".split(), [effective_event(e, data) for e in data["history"]]),
         "Answers": (["id", "state", "note"], [dict(id=k, state=v[0], note=v[1])
                     for k, v in data["answers"].items()])
     }
@@ -570,9 +613,9 @@ def resume(data, as_of, minutes=None):
         start = visits[-2]["through"] if len(visits) > 1 else 0
         print("\nLast save · " + last["date"])
         for event in events[start:offset]:
-            print("- Saved · {id} · {state} · {note}".format(**effective_event(event)))
+            print("- Saved · {id} · {state} · {note}".format(**effective_event(event, data)))
     for event in events[offset:]:
-        print("- New · {date} · {id} · {state} · {note}".format(**effective_event(event)))
+        print("- New · {date} · {id} · {state} · {note}".format(**effective_event(event, data)))
     ordered = sorted(rows, key=check_order)
     due = [r for r in ordered if r["timing"] in DUE]
     print("\n## Due or overdue ·", len(due))
@@ -664,10 +707,23 @@ def restore(data, folder, output):
     save_copy(output, data)
 
 
+def upgrade(data, output):
+    """Leave the verified v1 source intact. New topics require fresh answers."""
+    need(isinstance(data, dict) and data.get("version") == 1, "Upgrade requires a version 1 working record.")
+    review(data)
+    current = dict(data, version=VERSION, confirmed=False)
+    # A custom question must never silently become a built-in answer.
+    automatic = questions(dict(current, extra={}))
+    need(not (automatic.keys() & data["extra"].keys()),
+         "New topic conflicts with a custom ID. Reconcile its answer, work, history and dependencies first.")
+    review(current)
+    save_copy(output, current)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("operation", choices=["new", "pending", "plan", "export",
-                                              "resume", "checkpoint", "pause", "restore"])
+                                              "resume", "checkpoint", "pause", "restore", "upgrade"])
     parser.add_argument("folder", help="Absolute private case directory")
     parser.add_argument("output", nargs="?", help="New private output directory")
     parser.add_argument("--as-of", help="Local check-in date YYYY-MM-DD (defaults to today)")
@@ -675,7 +731,7 @@ def main():
     args = parser.parse_args()
     need(args.minutes is None or (args.operation == "resume" and args.minutes > 0),
          "Use positive whole minutes on resume only.")
-    need(bool(args.output) == (args.operation in {"checkpoint", "pause", "restore", "export"}),
+    need(bool(args.output) == (args.operation in {"checkpoint", "pause", "restore", "export", "upgrade"}),
          "Check the number of folders for this command.")
     need(args.as_of is None or args.operation in {"checkpoint", "pause", "resume"},
          "Use --as-of only with checkpoint, pause or resume.")
@@ -691,6 +747,16 @@ def main():
         return
     need(not record.is_symlink() and record.is_file(), "Select the original local case.")
     data = json.loads(record.read_text(encoding="utf-8"), object_pairs_hook=unique)
+    if args.operation == "upgrade":
+        need({p.name for p in folder.iterdir()} == {"case.json"},
+             "Upgrade a working copy. Restore a saved pair before upgrading.")
+        upgrade(data, private_path(args.output))
+        print("Saved a new version 2 working copy. Run pending, answer the gaps and confirm again.")
+        return
+    if isinstance(data, dict) and data.get("version") == 1 and args.operation != "restore":
+        review(data)
+        print("Version 1 record. Run upgrade into a new private folder before continuing.", file=sys.stderr)
+        sys.exit(2 if args.operation in {"pending", "resume"} else 1)
     if args.operation == "pending":
         _, missing, _ = review(data)
         if missing:
@@ -700,6 +766,12 @@ def main():
     elif args.operation == "resume":
         _, missing, _ = review(data)
         if missing:
+            if data.get("visits"):
+                today = check_date(data, as_of)
+                for key, item in data["work"].items():
+                    stamp = item.get("review", "")
+                    if timing(stamp, today) in DUE:
+                        print("Prior review date to reconcile ·", key, stamp)
             print("Intake incomplete. Resume with one missing detail from", missing[0])
             sys.exit(2)
         resume(data, as_of, args.minutes)

@@ -8,11 +8,13 @@ Ask **“If your phone disappeared tonight, how would you open the inbox that re
 
 | If present | What the owner can check privately |
 | --- | --- |
-| Primary email | [Security activity](https://support.google.com/accounts/answer/6294825), recovery destinations, devices, active sessions, forwarding, filters that hide alerts, delegates, app passwords and connected apps. Check grants separately from sessions. |
+| Primary email | [Security activity](https://support.google.com/accounts/answer/6294825), recovery destinations, devices, active sessions, forwarding, filters that hide alerts, delegates, app passwords and connected apps. Check grants separately from sessions. Identify mail clients using [POP](https://support.google.com/mail/answer/7104828?hl=en) before changing access. Verify normal delivery afterward. |
 | Custom email domain | Registrar login, independent recovery address outside the domain, renewal date, working payment method and [transfer lock](https://www.icann.org/resources/pages/locked-2013-05-03-en). Verify where renewal notices arrive. Leave DNS unchanged. |
 | Mobile service | Which lines have [SIM change protection and port-out locks](https://www.verizon.com/support/knowledge-base-309294/)? Check carrier account PIN and authorized users. Confirm how to replace a phone before enabling a lock. A device SIM PIN serves a different purpose. |
-| Messaging and social | Check [linked computers and tablets](https://support.signal.org/hc/en-us/articles/360007320551-Linked-Devices/), login history, cross-account sign-in, connected games, audience and live location. Confirm a separate login works before disconnecting a social sign-in. |
+| Messaging and social | Check [linked computers and tablets](https://support.signal.org/hc/en-us/articles/360007320551-Linked-Devices/), login history, cross-account sign-in, connected games, audience and live location. Check re-registration protection separately from message backup recovery. A [Signal PIN](https://support.signal.org/hc/en-us/articles/360007059792-Signal-PIN) can protect registration but cannot restore chat history. Confirm a separate login works before disconnecting a social sign-in. |
 | Children and caregivers | Verify guardianship or permission and platform age requirements. Check [parent permissions](https://support.google.com/families/answer/7295768?hl=en), purchase approvals and who gets alerts. Use the narrowest authorized role. Review temporary access when care ends. |
+
+**Could you still read old messages after a password reset?** Check [encrypted data recovery](https://proton.me/support/recovery-file) separately from account recovery. Ask how the owner could restore their authenticator if both primary devices were lost. Keep encrypted exports and their unlock method independent. Record an untested restore as unverified. Never reset a live account to test this.
 
 ## Choose and test after intake
 

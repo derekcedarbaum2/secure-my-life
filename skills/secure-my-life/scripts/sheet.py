@@ -35,7 +35,7 @@ def objects(data):
 
 
 def receipt(data):
-    # Version 1 has at most ten keys per fixed-column object. Record each
+    # Each version has at most ten keys per fixed-column object. Record each
     # permutation as digit indexes into sorted keys, grouping consecutive repeats.
     def order(obj):
         keys = sorted(obj)

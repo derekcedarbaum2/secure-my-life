@@ -20,7 +20,13 @@ A guided security review for US households. Start with the people you look after
 
 If you cloned this repository, the same folder is in [skills/secure-my-life](skills/secure-my-life/). From the repository root you can also use the [skills CLI](https://github.com/vercel-labs/skills) with `npx skills add . --skill secure-my-life -g`. No extra interview skill, subscription to a monitoring service or access to your bank is required by this package. Host availability and tool permissions vary.
 
+## What if I have never signed in?
+
+The interview checks [unclaimed online access](skills/secure-my-life/references/first-access.md), including my Social Security for each eligible adult and old workplace plans. A login with an identity provider alone leaves the service check open. You handle identity checks privately. The assistant never needs a Social Security number or a photo of an ID.
+
 ## Pick up where you left off
+
+Using a saved version 1 review? Ask the assistant to [upgrade a private copy](skills/secure-my-life/references/records.md) before continuing. Your existing history and review dates carry forward. Only new or unresolved questions need answers.
 
 A household review can run for months. Come back in a private chat and say **“Resume my household review. I have 15 minutes. What changed and who am I waiting on?”** Give the assistant access to the current record through the agreed private channel. You can switch assistants or devices without relying on chat memory.
 

@@ -16,6 +16,12 @@ After intake, agree on the people, sites, allowed actions and stopping point for
 
 For protection against new credit accounts, use [credit freezes](credit.md). A marketing opt-out cannot provide that protection.
 
+## Easy-to-miss records
+
+- **Phone and internet.** Check each eligible mobile line, account-wide sharing and home broadband advertising separately. Verify the saved scope in the provider's privacy center. Examples include [wireless choices](https://www.verizon.com/privacy/your-privacy-choices) and [home internet choices](https://www.verizon.com/about/privacy/fios-privacy-policy).
+- **After a move.** Track [mail forwarding](https://www.usa.gov/change-address), state license or ID records and each [vehicle registration](https://www.dmv.ca.gov/portal/vehicle-registration/updating-information-on-your-registration/) independently. Verify the actual state's rules and any confidentiality protections before disclosing a new location.
+- **Search by work, phone or face.** Ask which exposure matters. Check professional directories such as [ZoomInfo](https://privacyrequest.zoominfo.com/remove/verify), [caller ID](https://www.truecaller.com/unlisting) and [facial search](https://www.clearview.ai/privacy-and-requests) separately. Before any biometric request, verify eligibility, photo requirements, retention and the meaning of suppression. The owner decides privately whether to proceed. Never collect images.
+
 ## California DROP
 
 1. Verify California residency **per person** through [CalPrivacy](https://privacy.ca.gov/drop/). For a child, relative or dependent, check the [current permission and representative instructions](https://privacy.ca.gov/drop/help-with-drop/). For other states, look up the state regulator's current choices and use direct requests where available.

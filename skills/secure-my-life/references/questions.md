@@ -51,3 +51,15 @@ Match each kind in [the record](records.md) directly, plus these groups. A perso
 | business | filings | What structure, operating status, registrations, public exposure, renewals and tax obligations apply? | P2 | Check agency records, deadlines and safe contact routes. |
 | business | control | Who can change admin access, payroll, payouts, vendor details or customer records? Who is the backup? | P1 | Verify delegated access, callback procedure and backup administration. |
 | business | duties | Which contract, license, employment, privacy, retention, insurance and incident duties apply? | P2 | Review relevant authorities and advice and set the next review date. |
+| grown | ssa | Has this adult personally reached their own my Social Security dashboard? | P1 | From SSA.gov recover known access or establish it privately if eligible. Check for unexpected access first. |
+| grown | workPlans | Which current or former employers still hold benefits the owner has never accessed online? | P1 | Find each plan through a trusted administrator. Verify separate personal access, recovery and destinations. |
+| grown | publicPortals | Which state or federal records have an unused or unfamiliar online sign-in? | P2 | Check tax, motor vehicle, benefits, unemployment, veterans and student aid access as applicable. Never file a claim as a test. |
+| grown | employmentId | What employment identity checks apply before a job change? | P2 | Check myE-Verify history and the effect of Self Lock on a legitimate hire. |
+| grown | mailWatch | Who can see mail previews or redirect notices for this address? | P2 | Check existing USPS access and whether private monitoring is safe. |
+| person | taxPin | What is this person's IRS IP PIN status for the current filing year? | P2 | Check eligibility, current-year retrieval or guardian route without collecting the PIN. |
+| person | medicalAccess | Who can access this person's health plan, claims and patient portals? | P2 | Check existing logins, proxies, explanation of benefits and unfamiliar claims. |
+| money | enrollment | Does each entitled owner control online access to this existing product? | P1 | Check with the institution before first registration or recovery. Include paper-only products. |
+| home | retired | Which old devices, accounts or data copies still have access after a move or replacement? | P2 | Reconcile active sessions and recovery before retiring access or copies. |
+| computer | defenses | Which built-in protections and remote access services are active on this computer? | P2 | Verify firewall, malware defenses, exclusions and remote access with the administrator. |
+
+Use the [first-access guide](first-access.md) even for people who receive paper statements or have never claimed benefits. Treat each existing plan, service and protection as a separate follow-up when needed. A minor gets the guardian and eligibility branches, never a personal SSA signup. The helper adds these last ten topics for version 2. Keep the earlier rows unchanged for restoring historical records.

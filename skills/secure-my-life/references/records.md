@@ -32,9 +32,22 @@ python3 scripts/review.py restore "/absolute/private/fresh" "/absolute/private/n
 - **checkpoint** creates a new private folder with the complete case.json and a derived Progress.csv, one row per topic, only after confirmed intake. It appends a visit to the **new** record and leaves the working file unchanged. Use one dated folder per save, with a suffix for multiple saves on the same day. Use pause instead for an unfinished interview. Treat the latest verified checkpoint as current and keep it intact. No upload occurs.
 - **restore** requires the two unchanged files from one trusted revision. It compares the full JSON checksum and checks the CSV against the record at the saved date and writes case.json to a new working folder. It cannot prove origin or detect a coordinated replacement of both files. Reconcile any unsaved edits separately. Run resume on the working copy using today's date. Never restore over an existing directory.
 
+## Bring forward a version 1 review
+
+Keep the old snapshot unchanged. Decode a saved spreadsheet with its original version and restore the checked pair first. If already using a private working folder with only case.json, start there. With the agreed storage scope run the following commands using new private output paths.
+
+```sh
+python3 scripts/review.py upgrade "/absolute/private/working" "/absolute/private/updated"
+python3 scripts/review.py pending "/absolute/private/updated"
+```
+
+Upgrade keeps prior answers, assignments, dates, events and visits, resets confirmation and adds the new questions. Resolve conflicting custom IDs and all their references on a separate working copy first. Never recycle a prior answer as proof for a different check. Review old due dates while intake is open. Ask only new or unresolved questions and reconfirm before issuing a fresh plan. Use pause for a private interim pair. Keep the previous cloud record until the new plan is confirmed if it contains past work. Compare both histories before replacing any copy. Do not repeat earlier actions.
+
+For a manual workbook, preserve the original and use a private copy. Match the catalog by ID, add missing topics, set Review A2 to 2 and C2 to false, and set aside the old plan until reconfirmation. If a checksum is present use the checked exchange procedure instead of editing it directly.
+
 ## Common record model
 
-- **date** is the original intake date in YYYY-MM-DD. Never advance it merely because the user returned. Append history for changed answers. **version** is 1. **confirmed** starts false. Reset when scope, authority or answers change. True requires owner confirmation after complete intake. It grants no permission to act.
+- **date** is the original intake date in YYYY-MM-DD. Never advance it merely because the user returned. Append history for changed answers. **version** is 2 for new reviews. **confirmed** starts false. Reset when scope, authority or answers change. True requires owner confirmation after complete intake. It grants no permission to act.
 - **totals** maps every kind to its count. Start at -1 until asked. Zero requires explicit absence. Include the requester. Keep other adults outside authorized scope in the home.scope summary only, without personal details.
 - **subjects** maps a stable ID to a kind, label, state (two-letter US abbreviation), owner (responsible person ID) and access. People are adult, assisted, teen or child. Items are email, domain, service, mobile, computer, network, tv, iot, bank, payment, investment, insurance, property or business. Include retirement under investment. Use service for other important accounts. Count each shared item once and document additional roles in its answers. IDs start with a letter and use letters, digits, hyphens or underscores up to 24 characters. Reserve home for household questions. Never recycle IDs.
 - **access** is self, authorized, guardian, plan-only or managed. Never inspect or modify plan-only or managed subjects. For a plan-only person, replace all personal topics with one subject.support question about help without account access, plus any explicitly agreed nonprivate follow-ups. Keep private assets out of scope. If someone else's participation is needed, pause that branch and obtain it or explicitly narrow scope.
@@ -75,9 +88,27 @@ Use the same rules for local records and cloud sheets. The helper checks structu
 
 - Confirm the current scope, including authority, before planning. Use reported for home.scope only after that decision. If permission changes, stop and reset confirmed to false. Remove out-of-scope assets from the working copy. If scope history exists, the final entry must come from the owner with state reported and note `Scope reconfirmed` after the inventory has been checked again. This never grants permission to act.
 - A specific check with inconclusive evidence stays unverified. A skip or “I don't know” without a check leaves the answer blank. Record what the person checked. For each freeze, distinguish never filed, submitted, delivered, waiting and provider-confirmed outcomes. Check the exact person, bureau and product before recording verification.
+- For [personal SSA access](first-access.md), a report stays reported. Only when a trusted provider, observation or test independently establishes access to that adult’s SSA dashboard use state verified and the exact note `SSA dashboard access confirmed for A.ssa` with the exact ID. Preserve the evidence privately with the owner. Never request a screenshot, inspect the private record, manufacture evidence or treat identity-provider enrollment as proof. Ambiguous results remain unverified. An intentional block is a separate protection with its own evidence and review trigger.
 - For a confirmed active nationwide freeze, use source provider, state verified and the exact note `Freeze active for C.equifax`, replacing the ID with that row's actual ID. Record the evidence date. Never write this note for an acknowledgment. The checker also recognizes some older explicit confirmations. Ambiguous verification is shown as unverified in effective history and the plan. Keep the original event log and append any correction. Follow up on the existing request even after a timeout, pause or failed check. Never let saved mailing instructions override that status.
 - In work.requires use one ID, a comma-separated list of IDs, or bracketed IDs in prose, such as `After [A.email] and [A.vault]`. A reference means this task depends on that item. Resolve unknown IDs, loops and excluded prerequisites. Order active prerequisites first. Promote their priority if necessary. If a prerequisite reopens, recheck dependent results. A reported prerequisite is an owner claim. Verify it before relying on it for any change.
 - Refresh actions, estimates and proof after each event. Where the draft substitutes a status check, tailor it to the correct owner and provider without reviving a stale action. Reconcile the readable plan and exports. The helper does not enforce consent, confirm identity or perform any fixes.
+
+### Evidence for first access
+
+This is assistant-side notation. Never ask a person to memorize, paste or dictate verification phrases. Only apply a phrase after checking the actual result against the correct alias and scope. A known gap, a pending reply, partial access or a login-provider receipt keeps work open. For multiple services track each separately. A summary cannot complete its underlying items. For `verified` events on these built-in rows use the exact wording below with the actual ID. Store context separately as a prior dated observation. The checker verifies consistency, not the underlying facts.
+
+| Owner or product check | Example note |
+|---|---|
+| SSA dashboard reached by this adult | `SSA dashboard access confirmed for A.ssa` |
+| All in-scope workplace plans reviewed for access | `Workplace plan access checked for A.workPlans` |
+| Online access confirmed for the specific financial product | `Product access confirmed for PlanA.enrollment` |
+| Health portal, proxies and claims reviewed | `Health access and claims checked for C.medicalAccess` |
+| Applicable agency access reviewed | `Applicable agency access checked for A.publicPortals` |
+| Actual annual PIN privately obtained, using the recording year | `2026 IP PIN retrieval confirmed for C.taxPin` |
+| Mail permissions and recipient safety reviewed | `Mail access checked for A.mailWatch` |
+| Applicable employment checks reviewed | `Employment identity checks completed for A.employmentId` |
+
+An employment review does not assert Self Lock is on. A mail review does not assert forwarding is blocked. Keep optional protections on separate rows. Check current-year tax protection again at the new calendar year, or sooner if needed. The helper schedules a January review for verified or reported PINs unless an earlier check is set.
 
 ## Private cloud spreadsheet
 

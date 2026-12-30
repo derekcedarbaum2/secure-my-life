@@ -35,6 +35,7 @@ def fixture():
     })
     case["totals"] = {k: sum(s["kind"] == k for s in case["subjects"].values()) for k in r.KINDS}
     case["answers"] = {k: ["reported", "Synthetic fixture response"] for k in r.questions(case)}
+    case["answers"]["A.ssa"] = ["reported", "Owner reports SSA dashboard access for A.ssa"]
     case["answers"]["T.equifax"] = ["unverified", "Delivery recorded without confirmation"]
     case["answers"]["A.email"] = ["gap", "Only recovery phone is the primary phone"]
     case["confirmed"] = True

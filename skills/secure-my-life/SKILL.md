@@ -1,6 +1,6 @@
 ---
 name: secure-my-life
-description: "Run or resume a US household security interview. Inventory people, devices, financial accounts, credit freezes, privacy and legal readiness. Present the complete prioritized plan before carrying out approved batches. Use for household patching, identity protection, continuity planning, saving progress and following up on overdue requests or maintenance across sessions."
+description: "Run or resume a US household security interview. Inventory people, devices, financial accounts, unclaimed Social Security and benefits logins, credit freezes, privacy and legal readiness. Present the complete prioritized plan before carrying out approved batches. Use for household patching, identity protection, continuity planning, saving progress and following up on overdue requests or maintenance across sessions."
 ---
 
 # Secure My Life
@@ -24,7 +24,7 @@ On a return, pause or follow-up, read [Check-ins](references/check-ins.md) and [
 ## Interview → plan → permission → verification
 
 1. Read [Interview](references/interview.md) and [Records](references/records.md). Offer local records, private Google Sheets or Excel on OneDrive, or help setting up [a separate private GitHub history](references/github.md). Chat-only is a fallback. Get a choice before saving. Never put household data in the installer, a software project, public repository or issue tracker.
-2. Use [the catalog](references/questions.md) to track coverage for each person, device, account and applicable state. Split each topic into single facts. Accept volunteered answers, ask the most useful missing question and wait. Only if asked to go faster, ask up to three independent single questions per turn. Count answers required, even inside a list. Research public facts yourself. Private read-only checks require permission and a safe scope. Never change a setting during intake.
+2. Use [the catalog](references/questions.md) to track coverage for each person, device, account and applicable state. Include [accounts nobody has registered yet](references/first-access.md) even when someone never goes online. Split each topic into single facts. Accept volunteered answers, ask the most useful missing question and wait. Only if asked to go faster, ask up to three independent single questions per turn. Count answers required, even inside a list. Research public facts yourself. Private read-only checks require permission and a safe scope. Never change a setting during intake.
 3. Require a concrete answer to every applicable part. A specific check with no confirmation answers only the evidence question. It stays **unverified** and can never establish authority, consent or jurisdiction. Resolve contradictions. Help the person check privately or pause with one exact question to resume. **No partial plan or routine fixes.** Confirm the complete inventory and coverage with the owner.
 4. Apply [Priorities and approved batches](references/batches.md). Present the entire plan, including all priorities, dependencies, owners, unresolved evidence and due follow-ups. Separate owner reports from verified outcomes. If the owner cannot open the plan, show it directly in chat when safe. **Wait for the owner to confirm they have read all priorities before proposing a batch.** Then seek separate approval for that specific batch. Inventory confirmation and plan review never authorize changes.
 5. Use available tools for the exact approved scope. Verify each outcome and check normal use. Record individual results and stop on unexpected effects. Close with what changed, what remains open, who is needed and where to resume. Interrupt any phase for [urgent safety](references/incidents.md).
@@ -38,6 +38,7 @@ On a return, pause or follow-up, read [Check-ins](references/check-ins.md) and [
 | Supported versions, installed builds, stable updates and restarts | [Patching](references/patching.md) |
 | Router, smart TV, streaming stick, camera, printer, lock or appliance | [Home network](references/home-network.md) |
 | Backup, restore, sensitive files, sharing and connected agents | [Recovery](references/recovery.md) |
+| my Social Security, unclaimed benefits, identity, mail and other portals | [First access](references/first-access.md) |
 | Banking, payment apps, investments, retirement, tax and scams | [Money](references/finance.md) |
 | Children, protected adults, three bureaus and specialty files | [Credit](references/credit.md) |
 | Prescreen, data brokers, California DROP, GPC and public exposure | [Privacy](references/privacy.md) |

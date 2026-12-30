@@ -16,11 +16,17 @@ Check automatic screen lock, sensitive notifications on the locked screen, enrol
 | Mac | Check [FileVault](https://support.apple.com/guide/mac-help/protect-data-on-your-mac-with-filevault-mh11785/mac) even on hardware with built-in encryption. Verify the recovery route and access to the separate [encrypted Time Machine backup password](https://support.apple.com/guide/mac-help/about-the-time-machine-backup-password-mh35720/mac). |
 | Linux | Identify distribution and release. Use its disk utility to check which system, home and external volumes are encrypted and how the owner can unlock them. [Ubuntu example](https://documentation.ubuntu.com/security/security-features/storage/encryption-full-disk/). Treat any disk conversion as a separate migration. |
 
+## Exposure beyond updates
+
+- **Computers.** Check the active firewall, administrator access, file sharing and [remote screen access](https://support.apple.com/en-us/guide/mac-help/mh11848/mac). Identify who still needs each exception. Review [malware protection](https://support.microsoft.com/en-us/windows/security/threat-malware-protection/virus-and-threat-protection-in-the-windows-security-app), current updates, real-time coverage and exclusions where supported. Route unexplained warnings to [incident guidance](incidents.md).
+- **Travel.** Review [automatic Wi-Fi connections](https://support.apple.com/en-us/102480), nearby sharing visibility and lock-screen codes before departure.
+- **Retired devices.** Which old devices still receive codes or have access? Before a handoff, verify backup and replacement access. Follow the manufacturer's [unpairing](https://support.apple.com/en-us/102620) and [erase steps](https://consumer.ftc.gov/articles/how-remove-your-personal-information-you-get-rid-your-phone) with separate owner approval. If lost or stolen, use the incident route instead.
+
 ## Shared devices and apps
 
 Ask **“Which apps or browser profiles can see private messages, money or work?”** Check separate OS sign-ins where available. Browser profiles alone offer little protection from another person using the same unlocked login.
 
-Review installed apps, [permissions](https://support.google.com/android/answer/9431959?hl=en), browser site grants and [extensions](https://support.google.com/chrome/answer/2664769?hl=en) per profile. Prioritize all-site access, accessibility, screen recording, remote control, microphone, photos and precise location. Identify the publisher and current need.
+Check [phishing and download protection](https://support.google.com/chrome/answer/9890866) for each browser in use. Review installed apps, [permissions](https://support.google.com/android/answer/9431959?hl=en), browser site grants and [extensions](https://support.google.com/chrome/answer/2664769?hl=en) per profile. Prioritize all-site access, accessibility, screen recording, remote control, microphone, photos and precise location. Identify the publisher and current need.
 
 After intake, group agreed low-risk changes into an approved batch. Reduce one grant or disable one extension at a time, then test its normal task. Stop on failure. Restore only a known necessary permission within the agreed rollback plan. Investigate unfamiliar controls before changing them.
 

@@ -2,6 +2,8 @@
 
 Interrupt routine intake for a live threat. Give the first relevant safety step immediately. Ask only what changes the next step. Do not delay help for an inventory, evidence or a timeline. This exception allows guidance only. It does not authorize reading private data, changing settings, filing reports, sending messages or starting a batch.
 
+**Someone may have registered first.** For an unfamiliar benefit account, recovery contact, payment change or unsolicited verification request, stop the sign-up. From a safe device contact the agency or plan directly through an independently located official channel. For Social Security use [SSA fraud assistance](https://www.ssa.gov/fraud/) and ask about protecting the record. Report suspected identity misuse through [IdentityTheft.gov](https://www.identitytheft.gov/Steps). Preserve notices privately and use the [first-access recovery branch](first-access.md). An already-registered message alone can also mean a forgotten login.
+
 ## Check personal safety first
 
 For immediate physical danger, advise [calling 911](https://www.911.gov/calling-911/frequently-asked-questions/) from a safe place if possible. If someone may monitor devices, money, location or this conversation, ask only whether it is safe to continue here. If unsafe or uncertain, keep the reply brief. Suggest a safer device and a local support advocate. Avoid shared records, messages, password changes, removing monitoring tools or changes to location sharing that could alert someone. Plan evidence preservation with an advocate when safe. See [FTC guidance on suspected monitoring](https://consumer.ftc.gov/articles/stalkerware-what-know).

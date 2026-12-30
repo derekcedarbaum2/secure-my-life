@@ -24,4 +24,6 @@ Use the built-in updater and current official documentation for the exact model,
 4. Reopen the version screen. Compare the **running** build or patch level with the expected release, recheck for pending updates and test one normal task. For a kernel update, check the running kernel after reboot. A download or installer receipt alone leaves the check open.
 5. Record alias, source, before and after versions, date, test result and remaining blocker. If a rollout is pending, set a recheck. If support ended, plan a supported upgrade or replacement and move sensitive work to a supported device.
 
+For personal development projects, ask which package managers, runtimes, editor extensions and plugins are in use. Review [dependency changes](https://docs.github.com/en/code-security/concepts/supply-chain-security/dependency-review) against the affected project's manifest, lockfile and official advisories. Preserve a rollback point. After an approved update, verify the installed revision and a normal build or test. Keep employer projects with IT.
+
 If an update fails, stop the batch. Preserve the last working access path and use vendor-supported recovery. Avoid repeated forced restarts, unverified downgrades and resets.

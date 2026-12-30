@@ -42,4 +42,4 @@ Start with a denial notice, suspected misuse or an identified risk. Use the [CFP
 | Recurring payment data used for lending | [MicroBilt](https://www.microbilt.com/consumer-affairs/) offers a freeze, alerts and marketing choices. Specify the desired action. |
 | Rental, job or insurance screening | Identify the actual report provider from the notice or screener. Use its disclosure and correction process. Verify whether a freeze applies to that specific product. |
 
-Handle [prescreen offers and broker requests](privacy.md) separately from credit controls.
+Track [prescreen choices](privacy.md) separately for each person and provider, including [Clarity](https://www.clarityservices.com/support/opt-out-2/), [DataX](https://consumers.dataxltd.com/consumerOptOut) and [FactorTrust](https://lpconsumerportal.transunion.com/Consumer/CreditFreeze/Landing.aspx) when relevant. Check the exact form and destination for each purpose. A freeze confirmation leaves the marketing request open.
