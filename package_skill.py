@@ -8,10 +8,10 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 ROOT = Path(__file__).resolve().parent
 SKILL = ROOT / "skills" / "secure-my-life"
 OUTPUT = ROOT / "downloads" / "secure-my-life.zip"
-GUIDES = ("accounts batches check-ins continuity credit devices finance first-access github home-network incidents interview "
+GUIDES = ("account-checks accounts batches check-ins continuity credit devices finance first-access github home-network incidents interview "
           "patching privacy property-business questions records recovery sheets").split()
 FILES = ["SKILL.md", "scripts/review.py", "scripts/sheet.py", "assets/request-templates.md", "assets/tracker.xlsx"]
-BLANK_TRACKER = "b09afc44c386b660db04bb077d0330730c6fbf4e960d9a273c06a06540aea9db"
+BLANK_TRACKER = "fef4ccd80afd341650cb391761ed57dc4d551209d7e163f738f7c15431d8569b"
 FILES += ["references/" + name + ".md" for name in GUIDES]
 
 

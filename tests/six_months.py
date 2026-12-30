@@ -33,7 +33,7 @@ def inventory(case):
         "Phone": ("mobile", "Personal phone", "self"),
         "Laptop": ("computer", "Personal laptop", "self"),
         "Router": ("network", "Home gateway", "self"),
-        "OldPlan": ("investment", "Former workplace retirement plan", "self"),
+        "OldPlan": ("investment", "Former workplace brokerage account eligible for ACATS", "self"),
         "Bank": ("bank", "Checking account", "self"),
         "Policy": ("insurance", "Renters policy", "self"),
         "Rental": ("property", "Rented apartment", "self"),
@@ -56,9 +56,9 @@ def inventory(case):
         "Child.medicalAccess": "Guardian reviewed the child proxy and the expected benefit statements.",
         "Child.taxPin": "Guardian checked the current dependent filing protection privately.",
         "Laptop.defenses": "Built-in protections enabled. Remote administration off and no exceptions.",
-        "OldPlan.investing": "Parent checked distributions, beneficiaries and transfer restrictions with administrator by phone.",
+        "OldPlan.investing": "Parent reviewed beneficiaries and trading limits by phone. Both ACATS routes apply.",
         "OldPlan.signIn": "Only parent entitled. Confirmed the administrator recovery route on paper.",
-        "Parent.workPlans": "One former employer plan identified. Access tracked separately on the product.",
+        "Parent.workPlans": "One former employer stock plan with vested shares in a personal brokerage account.",
         "Bank.enrollment": "Parent controls the sole online banking profile. No other authorized owners.",
         "home.goals": "Protect school pickup, family photos and rent payments. Weekend downtime is fine.",
         "home.scope": "One Oregon parent acting for self and as guardian for one child. No other adults.",
@@ -96,8 +96,73 @@ def inventory(case):
         "Policy.coverage": "Parent reviewed household contents, exclusions, payment and claim route at renewal.",
         "Rental.records": "Oregon tenant receives paper notices and pays through the bank. No move planned.",
     }
+    # A single private screen can answer several questions. Each result stays independently revisitable.
+    account_reports = {
+        "Parent.loginGov": "Parent recognizes an existing Login.gov account used for a federal service.",
+        "Parent.loginGovEmails": "Only the parent's current address is registered.",
+        "Parent.loginGovFactors": "Parent recognizes both enrolled sign-in methods.",
+        "Parent.loginGovRecovery": "The backup method works without the primary phone.",
+        "Parent.loginGovHistory": "Parent recognizes the recent sign-ins.",
+        "Parent.loginGovAgencies": "Only an expected federal service was connected at intake.",
+        "Parent.idMe": "Parent already uses a single verified ID.me wallet.",
+        "Parent.idMeFactors": "Only the parent's passkey and backup key appear.",
+        "Parent.idMeRecovery": "Parent has tested the backup key on a second device.",
+        "Parent.idMeHistory": "Wallet activity matches the parent's visits.",
+        "Parent.idMeSharing": "Only the expected tax agency has permission.",
+        "Parent.irsAccess": "Parent reached the personal IRS dashboard privately.",
+        "Parent.irsAuthority": "The parent recognizes the current tax preparer's limited authorization.",
+        "Parent.irsRequests": "The pending authorization list is empty.",
+        "Parent.ssaOnline": "Parent reviewed blocking electronic access and wants to keep online access available.",
+        "Mail.enrollment": "Parent controls the primary mailbox.",
+        "Mail.authentication": "Sign-in requires a hardware key.",
+        "Mail.recovery": "The spare key worked while the phone was off.",
+        "Mail.permissions": "No delegates or third-party access grants.",
+        "Mail.alerts": "Last device notification reached an independent inbox.",
+        "Mail.recheck": "Review the mailbox after a device change and at summer check-in.",
+        "School.enrollment": "Parent reached the child's guardian portal under the parent's own login.",
+        "School.authentication": "Parent uses a unique password and authenticator.",
+        "School.recovery": "Parent can recover through the primary inbox.",
+        "School.telephone": "School requires an in-person check for a guardian change.",
+        "School.permissions": "Only expected guardians can see the child's record.",
+        "School.alerts": "Parent received the last profile-change notice.",
+        "School.recheck": "Parent will repeat the review before the next term.",
+        "Policy.enrollment": "Parent can reach the renters policy in the insurer's portal.",
+        "Policy.authentication": "Insurer requires a second factor at sign-in.",
+        "Policy.recovery": "Recovery goes to the parent's protected inbox.",
+        "Policy.telephone": "Insurer calls the number on file before account changes.",
+        "Policy.permissions": "Only the parent has policy access.",
+        "Policy.movement": "Insurer verifies claim payment changes by independent callback.",
+        "Policy.alerts": "Parent received the last renewal notice and recognizes the destination.",
+        "Policy.recheck": "Repeat the policy review at renewal.",
+        "Bank.authentication": "Bank profile protected by a passkey.",
+        "Bank.recovery": "In-person recovery is available after phone loss.",
+        "Bank.telephone": "Parent already has a distinct telephone password at the bank.",
+        "Bank.permissions": "Only the parent can act on the checking account.",
+        "Bank.movement": "Parent reviewed withdrawal limits and the standing rent exception.",
+        "Bank.payees": "Bank requires the enrolled key when adding a new transfer recipient.",
+        "Bank.linkedBanks": "No linked banks. Owner reports the bank requires a key for new links.",
+        "Bank.walletCards": "The only wallet enrollment matches the parent's current device.",
+        "Bank.dataSharing": "Parent recognizes the sole read-only budgeting connection.",
+        "Bank.recheck": "Repeat the bank review after any phone replacement and at summer check-in.",
+        "OldPlan.telephone": "Broker requires a separate verbal password for telephone instructions.",
+        "OldPlan.permissions": "Administrator reports no authorized traders or other delegates.",
+        "OldPlan.movement": "Broker confirmed a cash wire restriction. Securities transfers checked separately.",
+        "OldPlan.alerts": "Parent received the previous profile-change notice.",
+        "OldPlan.recheck": "Parent chose a summer review and an earlier review after a provider change.",
+        "OldPlan.linkedBanks": "Broker confirmed no external links and a callback for new links.",
+        "OldPlan.dataSharing": "Broker confirmed no active data connections.",
+    }
+    reported.update(account_reports)
     case["answers"] = {key: ["reported", answer] for key, answer in reported.items()}
+    for key in account_reports:
+        case["work"][key] = dict(review="2026-08-03")
     case["answers"].update({
+        "Parent.ssaDeposit": ["na", "No benefits or direct deposit instructions. Revisit before claiming."],
+        "Mail.telephone": ["na", "The mailbox provider has no telephone account service."],
+        "Mail.movement": ["na", "This inbox cannot move funds."],
+        "School.movement": ["na", "The school portal has no payment facility."],
+        "OldPlan.payees": ["na", "The brokerage account has no bill-pay or third-party recipient feature."],
+        "OldPlan.walletCards": ["na", "No debit or credit card is attached to this brokerage account."],
         "Parent.employmentId": ["na", "No near-term job change. Parent does not use an employment lock."],
         "Child.email": ["na", "No child mailbox or independent sign-in."],
         "Child.vault": ["na", "No child-managed logins or credentials."],
@@ -110,18 +175,30 @@ def inventory(case):
     gaps = {
         "Parent.ssa": ("Parent has a sign-in provider but never accessed Social Security.", "2026-01-19",
                        "Parent checks personal access privately through SSA.", "Check personal dashboard access."),
-        "OldPlan.enrollment": ("A paper-only former workplace plan has no known online access.", "2026-02-02",
+        "OldPlan.enrollment": ("A paper-only former workplace brokerage has no known online access.", "2026-02-02",
                              "Ask the plan administrator about registration.", "Owner controls the plan login."),
+        "OldPlan.authentication": ("No sign-in factor enrolled yet.", "2026-03-04",
+                                   "Check strong sign-in after private registration.", "Expected factors active."),
+        "OldPlan.recovery": ("No independent backup tested for online access.", "2026-03-04",
+                             "Check recovery while preserving the active session.", "Independent method works."),
+        "OldPlan.acatsFull": ("Outbound full transfers are permitted without a lock.", "2026-03-04",
+                              "Ask about restricting full transfers.", "Broker confirms full transfer lock."),
+        "OldPlan.acatsPartial": ("Partial outbound transfers are also unlocked.", "2026-03-04",
+                                 "Ask separately about partial transfers.", "Broker confirms partial transfer lock."),
+        "OldPlan.acatsNotice": ("Alerts cover completed transfers only.", "2026-03-04",
+                                "Ask about an incoming request alert.", "Broker confirms notice at request time."),
         "Laptop.restore": ("Files backed up nightly but no restore test.", "2026-01-19",
                            "Recover a harmless sample to a separate folder.", "Recovered sample opens."),
         "Laptop.patch": ("Supported laptop has a pending system upgrade.", "2026-02-18",
                          "Check upgrade readiness after recovery works.", "New build running and ordinary apps work."),
         "Phone.patch": ("Supported phone has a pending store update.", "2026-01-19",
                         "Review the pending app update.", "Updated app opens on the supported phone."),
-        "OldPlan.transfers": ("Check destinations after reaching the plan.", "2026-02-18",
-                              "Reconcile distribution instructions privately.", "Only recognized destinations."),
-        "Bank.transfers": ("Rent is the only scheduled transfer. Alert delivery has never been tested.", "2026-02-02",
-                           "Use a test alert without moving money.", "Expected notification arrives."),
+        "OldPlan.transfers": ("Destinations still need review after reaching the account.", "2026-02-18",
+                              "Reconcile standing instructions privately.", "Only recognized destinations."),
+        "Bank.transfers": ("The new rent schedule has not been reconciled.", "2026-02-02",
+                           "Compare scheduled transfers to rent instructions.", "Only expected rent is scheduled."),
+        "Bank.alerts": ("Alert delivery has never been tested.", "2026-02-02",
+                        "Use a test alert without moving money.", "Expected notification arrives."),
         "Parent.incapacity": ("Health directive in place. No backup authority for bills.", "2026-05-06",
                               "Discuss financial authority with counsel.", "Separate financial authority confirmed."),
     }
@@ -136,7 +213,8 @@ def inventory(case):
         case["work"][key] = dict(review=review, action=action, proof=proof, effort="15 min")
     case["work"]["Parent.incapacity"]["effort"] = "One consultation"
     case["work"]["Laptop.patch"]["effort"] = "One hour"
-    case["work"]["OldPlan.transfers"]["requires"] = "OldPlan.enrollment"
+    for topic in ("transfers", "authentication", "recovery", "acatsFull", "acatsPartial", "acatsNotice"):
+        case["work"]["OldPlan." + topic]["requires"] = "OldPlan.enrollment"
     case["work"]["Laptop.patch"]["requires"] = "Laptop.restore"
 
 
@@ -155,80 +233,112 @@ def freeze(key):
     return key, "verified", "provider", "Freeze active for " + key, WHEN_CHANGED
 
 
+def protection(key, source="provider", review="2026-08-18"):
+    return key, "verified", source, "Protection confirmed for " + key, review
+
+
 VISITS = (
-    Visit(START, "The laptop restore question was skipped.",
-          "Planning waited for the answer and owner confirmation. The upgrade depends on recovery.",
-          (), {"Laptop.patch": ("Blocked",), "Parent.equifax": ("Follow up",)}),
+    Visit(START, "The laptop restore and partial portfolio transfer questions were skipped.",
+          "Planning waited for both answers and confirmation. Brokerage controls depend on access.",
+          (), {"Laptop.patch": ("Blocked",), "Parent.equifax": ("Follow up",),
+               "OldPlan.acatsFull": ("Blocked",), "OldPlan.acatsPartial": ("Blocked",),
+               "Parent.loginGov": ("Reported",), "Parent.ssa": ("Ready",)}),
     Visit("2026-01-19", "The parent mailed one packet to each bureau. A restored file would not open.",
           "Three child requests, SSA access and old plan registration are waiting. The parent’s freeze remains separate.",
           tuple((key, "submitted", "owner", "Guardian mailed one packet.", "2026-02-10") for key in CHILD_FILES) + (
               freeze("Parent.equifax"),
+              protection("Bank.movement", "observation"),
               ("Parent.ssa", "waiting", "owner", "Owner awaiting identity verification.", "2026-02-02"),
               ("OldPlan.enrollment", "submitted", "owner", "Asked the former administrator about access.", "2026-02-02"),
               ("Laptop.restore", "failed", "test", "Restored sample would not open.", "2026-02-02"),
               ("Phone.patch", "verified", "observation", "Current app version opened normally.", "2026-04-15"),
           ), {"Laptop.patch": ("Blocked",), "Parent.equifax": ("Completed",),
+              "Bank.movement": ("Completed",), "Bank.alerts": ("Ready",), "Bank.transfers": ("Ready",),
               "Parent.ssa": ("Waiting",), "OldPlan.enrollment": ("Waiting",), "OldPlan.transfers": ("Blocked",),
               **{key: ("Waiting", "Upcoming") for key in CHILD_FILES}}),
     Visit("2026-02-02", "Tracking showed all three deliveries. TransUnion sent only a receipt.",
           "The login provider replied but SSA access remains open. Old plan follow-up sent. A second restore worked.",
           tuple((key, "delivered", "observation", "Carrier recorded packet delivery.", "2026-02-10")
                 for key in CHILD_FILES) + (
+              protection("Parent.loginGov", "test"),
               ("Parent.ssa", "response", "provider", "Identity provider only. SSA access still untested.", "2026-02-18"),
               ("OldPlan.enrollment", "followed-up", "owner", "No reply. Called existing administrator.", "2026-02-18"),
               ("Child.transunion", "response", "provider", "Receipt only. No placement decision.", "2026-02-18"),
               ("Laptop.restore", "verified", "test", "Separate copy opened and matched the sample.", "2026-07-01"),
-              ("Bank.transfers", "verified", "test", "Test alert arrived. Scheduled rent unchanged.", "2026-08-03"),
-          ), {"Parent.ssa": ("Follow up",), "OldPlan.enrollment": ("Waiting",),
+              ("Bank.transfers", "verified", "observation", "Only the agreed rent payment is scheduled.", "2026-08-03"),
+              protection("Bank.alerts", "test", "2026-08-03"),
+          ), {"Parent.loginGov": ("Completed",), "Parent.ssa": ("Follow up",), "Parent.idMe": ("Reported",),
+              "OldPlan.enrollment": ("Waiting",), "OldPlan.acatsFull": ("Blocked",),
               "Child.equifax": ("Waiting", "Upcoming"), "Child.experian": ("Waiting", "Upcoming"),
               "Child.transunion": ("Follow up", "Upcoming"),
-              "Laptop.restore": ("Completed",), "Laptop.patch": ("Ready",), "Bank.transfers": ("Completed",)}),
+              "Laptop.restore": ("Completed",), "Laptop.patch": ("Ready",), "Bank.transfers": ("Completed",),
+              "Bank.alerts": ("Completed",), "Bank.movement": ("Completed",)}),
     Visit("2026-02-18", "Equifax confirmed the child's freeze. Experian was silent and the receipt review came due.",
           "SSA and former-plan access confirmed separately. Only Equifax closed for the child. Experian is overdue.",
           (freeze("Child.equifax"),
            ("Parent.ssa", "verified", "test", "SSA dashboard access confirmed for Parent.ssa", "2026-08-18"),
+           protection("Parent.loginGovAgencies", "observation"),
            ("OldPlan.enrollment", "verified", "test", "Product access confirmed for OldPlan.enrollment", "2026-08-18"),
            ("Laptop.patch", "verified", "observation", "New system build running and routine apps open.", "2026-08-18")),
           {"Parent.ssa": ("Completed",), "OldPlan.enrollment": ("Completed",),
+           "OldPlan.acatsFull": ("Ready",), "OldPlan.acatsPartial": ("Ready",), "OldPlan.acatsNotice": ("Ready",),
            "Child.equifax": ("Completed",), "Child.experian": ("Follow up", "Overdue"),
            "Child.transunion": ("Follow up", "Today"), "Laptop.patch": ("Completed",)}),
     Visit("2026-03-04", "TransUnion confirmed placement. The guardian asked Experian about the existing request.",
-          "Two child freezes confirmed. Experian's new follow-up date is March 18.",
+          "Two child freezes confirmed. Full brokerage transfers locked. Partial lock request awaits a reply.",
           (freeze("Child.transunion"),
-           ("OldPlan.transfers", "verified", "observation", "Only recognized distribution instructions.", "2026-08-18"),
+           ("OldPlan.transfers", "verified", "observation", "Only recognized standing instructions.", "2026-08-18"),
+           protection("OldPlan.authentication", "test"),
+           protection("OldPlan.recovery", "test"),
+           protection("OldPlan.acatsFull"),
+           protection("OldPlan.acatsNotice", "observation", "2026-06-01"),
+           ("OldPlan.acatsPartial", "submitted", "owner", "Requested a separate partial transfer lock.", "2026-03-18"),
            ("Child.experian", "followed-up", "owner", "Asked about the original packet.", "2026-03-18")),
-          {"Child.transunion": ("Completed",), "Child.experian": ("Waiting", "Upcoming")}),
-    Visit("2026-03-25", "The revised Experian review date passed without a reply.",
-          "The existing request is overdue again. No replacement packet was mailed.",
-          (), {"Child.experian": ("Follow up", "Overdue")}),
+          {"Child.transunion": ("Completed",), "Child.experian": ("Waiting", "Upcoming"),
+           "OldPlan.acatsFull": ("Completed",), "OldPlan.acatsPartial": ("Waiting", "Upcoming"),
+           "OldPlan.acatsNotice": ("Completed",)}),
+    Visit("2026-03-25", "Neither Experian nor the brokerage replied by the household review date.",
+          "Both requests are overdue. No duplicate request was sent.",
+          (), {"Child.experian": ("Follow up", "Overdue"), "OldPlan.acatsPartial": ("Follow up", "Overdue"),
+               "OldPlan.acatsFull": ("Completed",)}),
     Visit("2026-04-22", "After four weeks away the guardian found the last freeze confirmation.",
           "All three child freezes are confirmed. A phone review is due and two opt-outs are pending.",
           (freeze("Child.experian"),
+           ("OldPlan.acatsPartial", "followed-up", "owner", "Asked about the existing lock request.", "2026-05-20"),
            ("Parent.siteA", "submitted", "owner", "Requested listing suppression from directory A.", "2026-05-20"),
            ("Parent.siteB", "submitted", "owner", "Requested listing suppression from directory B.", "2026-05-20")),
           {"Child.experian": ("Completed",), "Phone.patch": ("Maintenance", "Overdue"),
+           "OldPlan.acatsPartial": ("Waiting", "Upcoming"),
            "Parent.siteA": ("Waiting",), "Parent.siteB": ("Waiting",)}),
     Visit("2026-05-06", "One listing disappeared. The first available legal appointment was in June.",
           "Directory A closed independently. Directory B remains open and financial authority is unresolved.",
           (("Parent.siteA", "verified", "observation", "Original listing absent on a signed-out check.", "2026-08-05"),
+           ("OldPlan.acatsPartial", "response", "provider", "Receipt only. Partial lock unconfirmed.", "2026-05-20"),
            ("Phone.patch", "verified", "observation", "New app version opened normally.", "2026-08-05"),
            ("Parent.incapacity", "blocked", "owner", "Awaiting consultation on bill-paying authority.", "2026-06-19")),
           {"Parent.siteA": ("Completed",), "Parent.siteB": ("Waiting",),
+           "OldPlan.acatsPartial": ("Follow up", "Upcoming"), "OldPlan.acatsFull": ("Completed",),
            "Phone.patch": ("Completed",), "Parent.incapacity": ("Blocked",)}),
     Visit("2026-05-20", "Directory B acknowledged the request but the listing was still visible.",
-          "Its reply is recorded separately. A fresh visibility check is scheduled for June 3.",
-          (("Parent.siteB", "response", "provider", "Request acknowledged. Suppression undecided.", "2026-06-03"),),
-          {"Parent.siteA": ("Completed",), "Parent.siteB": ("Follow up", "Upcoming")}),
+          "The broker confirmed the partial lock. Directory B still needs a visibility check on June 3.",
+          (("Parent.siteB", "response", "provider", "Request acknowledged. Suppression undecided.", "2026-06-03"),
+           protection("OldPlan.acatsPartial", "provider", "2026-09-01")),
+          {"Parent.siteA": ("Completed",), "Parent.siteB": ("Follow up", "Upcoming"),
+           "OldPlan.acatsFull": ("Completed",), "OldPlan.acatsPartial": ("Completed",)}),
     Visit("2026-06-03", "A bank app reset stopped test alerts. The second directory still showed the listing.",
-          "The previously verified alert test reopened. The parent followed up on the existing opt-out.",
-          (("Bank.transfers", "reopened", "test", "No alert arrived after the app reset.", "2026-06-04"),
+          "The alert test reopened independently. The brokerage request notification check is overdue.",
+          (("Bank.alerts", "reopened", "test", "No alert arrived after the app reset.", "2026-06-04"),
            ("Parent.siteB", "followed-up", "owner", "Asked about continued visibility.", "2026-07-01")),
-          {"Bank.transfers": ("Ready",), "Parent.siteB": ("Waiting", "Upcoming")}),
+          {"Bank.alerts": ("Ready",), "Bank.transfers": ("Completed",), "Bank.movement": ("Completed",),
+           "OldPlan.acatsNotice": ("Maintenance", "Overdue"), "OldPlan.acatsPartial": ("Completed",),
+           "OldPlan.acatsFull": ("Completed",), "Parent.siteB": ("Waiting", "Upcoming")}),
     Visit("2026-06-19", "The parent retested notifications and met with counsel.",
           "Alert delivery was verified again. The consultation left a financial authority decision open.",
-          (("Bank.transfers", "verified", "test", "Fresh test alert arrived. No transfer made.", "2026-09-19"),
+          (protection("Bank.alerts", "test", "2026-09-19"),
+           protection("OldPlan.acatsNotice", "observation", "2026-09-19"),
            ("Parent.incapacity", "open", "owner", "Met counsel. Still considering who should assist.", "2026-07-15")),
-          {"Bank.transfers": ("Completed",), "Parent.incapacity": ("Ready",)}),
+          {"Bank.alerts": ("Completed",), "Bank.transfers": ("Completed",), "Bank.movement": ("Completed",),
+           "OldPlan.acatsNotice": ("Completed", "Upcoming"), "Parent.incapacity": ("Ready",)}),
     Visit(END, "Six months after intake, the second directory has still given no decision.",
           "The overdue restore test blocks the next upgrade check. Directory B and financial authority remain open.",
           (), {"Parent.siteB": ("Follow up", "Overdue"), "Laptop.restore": ("Maintenance", "Overdue"),
@@ -272,7 +382,7 @@ def write_case(folder, case):
 def intake(skill, folder):
     command(skill, "new", folder)
     case = read_case(folder)
-    assert case["version"] == 2 and not case["confirmed"] and not case["history"]
+    assert case["version"] == 3 and not case["confirmed"] and not case["history"]
     inventory(case)
     missing = "Laptop.restore"
     answer, work = case["answers"].pop(missing), case["work"].pop(missing)
@@ -291,6 +401,10 @@ def intake(skill, folder):
     case["answers"]["Parent.ssa"], case["work"]["Parent.ssa"] = missing_ssa
     check_incomplete(missing)
     case["answers"][missing], case["work"][missing] = answer, work
+    partial = "OldPlan.acatsPartial"
+    answer, work = case["answers"].pop(partial), case["work"].pop(partial)
+    check_incomplete(partial)
+    case["answers"][partial], case["work"][partial] = answer, work
     check_incomplete("Confirm the complete inventory")
     paused = folder.parent / "paused"
     command(skill, "pause", folder, paused, "--as-of", START)
@@ -363,6 +477,13 @@ def replay(skill, output):
                                              effort="10 min")
             write_case(folder, case)
             dashboard = command(skill, "resume", folder, "--as-of", visit.date)
+            if visit.date == "2026-05-06":
+                # A return after a month should surface the open request ahead of exclusions.
+                focus = command(skill, "resume", folder, "--as-of", "2026-06-06", "--subject", "OldPlan")
+                assert focus.index("OldPlan.acatsPartial") < focus.index("OldPlan.payees")
+                assert "Receipt only" in focus and "Broker confirms full transfer lock." in focus
+                assert "Last verified · 2026-03-04" in focus and "Bank." not in focus
+                assert "outside this view" in focus
             if visit.date == END:
                 short = command(skill, "resume", folder, "--as-of", visit.date, "--minutes", "10")
                 assert "Parent.incapacity" in short.split("## Next for review")[1].split("\n\n")[0]
@@ -389,7 +510,7 @@ def replay(skill, output):
     assert "Parent.ssa" in case["answers"] and "OldPlan.enrollment" in case["answers"]
     assert [v["gap_days"] for v in visits[1:] if not 14 <= v["gap_days"] <= 21] == [28]
     submitted = Counter(e["id"] for e in case["history"] if e["state"] == "submitted")
-    assert all(submitted[key] == 1 for key in CHILD_FILES)
+    assert all(submitted[key] == 1 for key in (*CHILD_FILES, "OldPlan.acatsPartial"))
     return dict(start=START, end=END, days=sum(v["gap_days"] for v in visits), visit_count=len(visits),
                 subjects=len(case["subjects"]), topics=len(case["answers"]), events=len(case["history"]),
                 visits=visits)

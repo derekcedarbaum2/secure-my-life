@@ -133,7 +133,7 @@ class FirstAccess(unittest.TestCase):
         self.cli("plan", working, status=1)
         self.cli("upgrade", working, current)
         fresh = json.loads((current / "case.json").read_bytes())
-        self.assertEqual(fresh, dict(json.loads(before["case.json"]), confirmed=False, version=2))
+        self.assertEqual(fresh, dict(json.loads(before["case.json"]), confirmed=False, version=r.VERSION))
         gaps = self.cli("pending", current, status=2)
         self.assertIn("A.ssa", gaps)
         for key in ("A.tax  ", "T.ssa", "B.ssa"):

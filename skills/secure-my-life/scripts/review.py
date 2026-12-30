@@ -7,12 +7,14 @@ import hashlib
 import io
 import json
 import unicodedata
+from functools import lru_cache
 from graphlib import TopologicalSorter, CycleError
 import re
 import sys
 from pathlib import Path
 
-VERSION = 2
+VERSION = 3
+LEGACY = (1, 2)
 NEW_TOPICS = set("ssa workPlans publicPortals employmentId mailWatch taxPin medicalAccess enrollment retired defenses".split())
 ROOT = Path(__file__).resolve().parents[1]
 PEOPLE = "adult assisted child teen".split()
@@ -23,7 +25,9 @@ STATES = set(("AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI
               "DC AS GU MP PR VI").split())
 GROUPS = {"person": PEOPLE, "grown": PEOPLE[:2], "minor": PEOPLE[2:],
           "device": ["mobile", "computer"], "connected": ["tv", "iot"],
-          "money": ["bank", "investment", "payment"]}
+          "money": ["bank", "investment", "payment"],
+          "otherAccount": ["email", "domain", "service", "insurance", "business"]}
+GROUPS["account"] = GROUPS["money"] + GROUPS["otherAccount"]
 STAGES = ("open prepared submitted delivered waiting followed-up response blocked reported "
           "verified failed deferred declined reopened").split()
 SOURCES = "owner observation provider test agent".split()
@@ -90,9 +94,33 @@ def slot_id(value):
     return isinstance(value, str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,23}", value)
 
 
+@lru_cache(maxsize=1)
+def account_checks():
+    """The manual and offline interviews use the same per-protection catalog."""
+    checks = {}
+    book = ROOT / "references" / "account-checks.md"
+    for line in book.read_text(encoding="utf-8").splitlines():
+        if not line.startswith("|") or line.startswith(("| Applies", "|---")):
+            continue
+        group, key, question, priority, action, proof = (s.strip() for s in line.strip("|").split("|"))
+        need(group in {"account", "otherAccount", "money", "investment", "grown"}
+             and slot_id(key) and key not in checks and priority in PRIORITIES
+             and question and action and proof, "Bad account check.")
+        checks[key] = (group, question, priority, action, proof)
+    need(len(checks) >= 31, "Incomplete account catalog.")
+    return checks
+
+
+def account_topic(data, key):
+    """A custom ID on a legacy record must never acquire a new meaning."""
+    if data["version"] >= 3 and key not in data["extra"]:
+        return account_checks().get(key.split(".")[1])
+    return None
+
+
 def inventory(data):
     need(isinstance(data, dict) and data.keys() - {"visits"} == blank().keys()
-         and type(data["version"]) is int and data["version"] in (1, VERSION),
+         and type(data["version"]) is int and data["version"] in (*LEGACY, VERSION),
          "Expected a supported interview version.")
     for field in ["subjects", "answers", "work", "extra", "totals"]:
         need(isinstance(data[field], dict), "Expected an object for " + field)
@@ -131,6 +159,9 @@ def inventory(data):
 def questions(data):
     result = {}
     catalog = rules()
+    if data["version"] >= 3:
+        catalog.extend((group, key, prompt, priority, action)
+                       for key, (group, prompt, priority, action, _) in account_checks().items())
     for key, sub in {"home": {"kind": "home"}, **data["subjects"]}.items():
         kind = sub["kind"]
         if kind in PEOPLE and sub["access"] == "plan-only":
@@ -210,7 +241,15 @@ def personal_ssa(data, key):
 
 
 def required_proof(data, key, date):
-    """Require a service-specific outcome for the exact built-in row."""
+    """Bind confirmation to its exact owner, service and protection."""
+    if data["version"] >= 3:
+        subject, topic = key.split(".")
+        if key in data["extra"]:
+            kind = data["subjects"].get(subject, {}).get("kind")
+            if kind in GROUPS["account"] or topic.startswith(("idMe", "loginGov", "irs", "ssa")):
+                return "Protection confirmed for " + key
+        elif topic != "enrollment" and account_topic(data, key):
+            return "Protection confirmed for " + key
     if data["version"] < 2 or key in data["extra"]:
         return None
     prefix = {
@@ -405,6 +444,7 @@ def plan(data):
         if (key in outstanding or key in uncertain) and state == "reported":
             state = "unverified"
         custom = data["work"].get(key, {})
+        control = account_topic(data, key)
         rank = custom.get("priority", rank)
         owner = sub["owner"] if sub else "household"
         if personal_ssa(data, key):
@@ -413,13 +453,16 @@ def plan(data):
         elif sub and sub["access"] in {"plan-only", "managed"}:
             owner = "owner only" if sub["access"] == "plan-only" else "administrator only"
             need("owner" not in custom or custom["owner"] == owner, "Do not override restricted ownership.")
+        elif control and control[0] == "grown":
+            owner = key.split(".")[0]
+            need(custom.get("owner", owner) == owner, "Keep personal account checks with the adult.")
         defaults[key] = rank
         if state in CLOSED:
             rank = CLOSED[state]
             action = "Revisit if circumstances change."
         row = dict(id=key, priority=rank, subject=sub["label"] if sub else "Household",
                    owner=owner, topic=topic, state=state, evidence=evidence,
-                   action=action, proof="Record dated evidence for this exact check.",
+                   action=action, proof=control[4] if control else "Record dated evidence for this exact check.",
                    requires="Check authority and prerequisites", effort="Estimate with owner",
                    review="When circumstances change")
         if rank in PRIORITIES:
@@ -554,7 +597,9 @@ def progress(data, as_of):
             row.update(queue=row["priority"], timing="Inactive")
             continue
         needs_check = state == "reported" and key in required
-        if state in {"verified", "reported"} and not (due or missing or needs_check):
+        needs_date = (state == "verified" and account_topic(data, key)
+                      and "review" not in data["work"].get(key, {}))
+        if state in {"verified", "reported"} and not (due or missing or needs_check or needs_date):
             row["queue"] = "Completed" if state == "verified" else "Reported"
             continue
         reason = []
@@ -567,6 +612,8 @@ def progress(data, as_of):
         if reason:
             row.update(queue="Blocked", blocked_by=" · ".join(reason),
                        action="Resolve the blocker with the responsible person. No automatic retry.")
+        elif needs_date:
+            row.update(queue="Follow up", action="Agree on a review date or trigger for this protection.")
         elif needs_check:
             row.update(queue="Follow up", action="Verify this reported prerequisite. " + row["topic"])
         elif state in {"verified", "reported"}:
@@ -602,10 +649,62 @@ def fits(effort, minutes):
     return bool(match and int(match[1]) <= minutes)
 
 
-def resume(data, as_of, minutes=None):
+def subject_view(data, rows, subject):
+    """Show one alias after intake, keeping the full ledger and its dependencies intact."""
+    selected = [r for r in rows if r["id"].startswith(subject + ".")]
+    elsewhere = [r for r in rows if not r["id"].startswith(subject + ".") and r["timing"] in DUE]
+    print("\n## Selected subject ·", subject, "· partial view")
+    if elsewhere:
+        print("Due or overdue outside this view ·", len(elsewhere), "· review the full check-in.")
+    last_verified = {}
+    for event in data["history"]:
+        if effective_event(event, data)["state"] == "verified":
+            last_verified[event["id"]] = event["date"]
+
+    def focus_order(row):
+        if row["timing"] in DUE:
+            group = 0
+        elif row["queue"] in (*ACTIVE, "Blocked", "Waiting"):
+            group = 1
+        elif row["queue"] == "Completed":
+            group = 2
+        elif row["queue"] == "Reported":
+            group = 3
+        else:
+            group = 4
+        return (group, check_order(row))
+
+    for row in sorted(selected, key=focus_order):
+        key, queue = row["id"], row["queue"]
+        if queue in ("Excluded", "Declined"):
+            print("- {id} · {queue} · {evidence}".format(**row))
+            continue
+        if queue == "Reported" and key not in last_verified:
+            print("- {id} · {owner} · Reported · {evidence} · Review · {review}".format(**row))
+            continue
+        print("- {id} · {owner} · {queue} · {state} · {timing} · {review}".format(**row))
+        if key in last_verified:
+            print("  - Last verified ·", last_verified[key])
+        if row["state"] != "verified" or not account_topic(data, key):
+            print("  - Evidence · {evidence}".format(**row))
+        if row["blocked_by"]:
+            print("  - Needs ·", row["blocked_by"])
+        if queue in (*ACTIVE, "Waiting", "Blocked"):
+            print("  - {action}\n  - Proof · {proof}".format(**row))
+        elif queue == "Completed" and account_topic(data, key):
+            print("  - Checked · {proof}".format(**row))
+
+
+def resume(data, as_of, minutes=None, subject=None):
     rows = progress(data, as_of)
+    if subject is not None:
+        need(subject in data["subjects"] or subject == "home", "Use an exact inventory alias or home.")
     visits, events = data.get("visits", []), data["history"]
     print("# Check-in · " + as_of + " · no actions authorized")
+    if subject is not None:
+        if visits:
+            print("\nLast save · " + visits[-1]["date"])
+        return subject_view(data, rows, subject)
     offset = 0
     if visits:
         last = visits[-1]
@@ -708,8 +807,8 @@ def restore(data, folder, output):
 
 
 def upgrade(data, output):
-    """Leave the verified v1 source intact. New topics require fresh answers."""
-    need(isinstance(data, dict) and data.get("version") == 1, "Upgrade requires a version 1 working record.")
+    """Leave the original source intact. New topics require fresh answers."""
+    need(isinstance(data, dict) and data.get("version") in LEGACY, "Upgrade a version 1 or 2 working record.")
     review(data)
     current = dict(data, version=VERSION, confirmed=False)
     # A custom question must never silently become a built-in answer.
@@ -728,7 +827,10 @@ def main():
     parser.add_argument("output", nargs="?", help="New private output directory")
     parser.add_argument("--as-of", help="Local check-in date YYYY-MM-DD (defaults to today)")
     parser.add_argument("--minutes", type=int, help="Time available for one next step on resume")
+    parser.add_argument("--subject", help="Show one alias and its evidence on resume")
     args = parser.parse_args()
+    need(args.subject is None or (args.operation == "resume" and args.minutes is None),
+         "Use --subject on resume without --minutes.")
     need(args.minutes is None or (args.operation == "resume" and args.minutes > 0),
          "Use positive whole minutes on resume only.")
     need(bool(args.output) == (args.operation in {"checkpoint", "pause", "restore", "export", "upgrade"}),
@@ -751,11 +853,11 @@ def main():
         need({p.name for p in folder.iterdir()} == {"case.json"},
              "Upgrade a working copy. Restore a saved pair before upgrading.")
         upgrade(data, private_path(args.output))
-        print("Saved a new version 2 working copy. Run pending, answer the gaps and confirm again.")
+        print(f"Saved a new version {VERSION} working copy. Run pending, answer the gaps and confirm again.")
         return
-    if isinstance(data, dict) and data.get("version") == 1 and args.operation != "restore":
+    if isinstance(data, dict) and data.get("version") in LEGACY and args.operation != "restore":
         review(data)
-        print("Version 1 record. Run upgrade into a new private folder before continuing.", file=sys.stderr)
+        print(f"Version {data['version']} record. Run upgrade into a new private folder before continuing.", file=sys.stderr)
         sys.exit(2 if args.operation in {"pending", "resume"} else 1)
     if args.operation == "pending":
         _, missing, _ = review(data)
@@ -774,7 +876,7 @@ def main():
                         print("Prior review date to reconcile ·", key, stamp)
             print("Intake incomplete. Resume with one missing detail from", missing[0])
             sys.exit(2)
-        resume(data, as_of, args.minutes)
+        resume(data, as_of, args.minutes, args.subject)
     elif args.operation in {"checkpoint", "pause"}:
         checkpoint(data, private_path(args.output), as_of, intake=args.operation == "pause")
         print("Saved a new local checkpoint. The source remains unchanged. No upload.")
