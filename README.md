@@ -10,7 +10,7 @@ A guided security review for US households. Start with the people you look after
 
 1. Download the skill ZIP above. Review the files before enabling a skill with access to personal information. For assistants that support ZIP skill uploads, use the skill upload option. Otherwise extract the folder and follow the instructions below.
 2. Open a private conversation in your assistant and ask **“Use secure-my-life to interview me about my household. Ask one question at a time. Show me all priorities before changing anything.”**
-3. Choose a local record, a private Google Sheet or an Excel workbook in personal OneDrive. The [blank eight-tab tracker](skills/secure-my-life/assets/tracker.xlsx?raw=1) comes in the ZIP. Keep a working copy outside the install folder. Cloud updates require an authorized tool and verified private sharing. If neither storage option is available, you can pause and resume with a checkpoint in the conversation.
+3. Choose local files, a private Google Sheet, an Excel workbook in personal OneDrive or optional [private GitHub history](skills/secure-my-life/references/github.md). The assistant can guide setup even if you have never used GitHub. The [blank nine-tab tracker](skills/secure-my-life/assets/tracker.xlsx?raw=1) comes in the ZIP. Keep a working copy outside the install folder. Cloud updates require an authorized tool and verified private sharing. If neither storage option is available, you can pause and resume with a checkpoint in the conversation.
 
 | Client | Manual installation |
 |---|---|
@@ -19,6 +19,23 @@ A guided security review for US households. Start with the people you look after
 | Other compatible assistants | Import or copy the entire skill folder with `SKILL.md` at its top level. Keep references, assets and scripts together. |
 
 If you cloned this repository, the same folder is in [skills/secure-my-life](skills/secure-my-life/). From the repository root you can also use the [skills CLI](https://github.com/vercel-labs/skills) with `npx skills add . --skill secure-my-life -g`. No extra interview skill, subscription to a monitoring service or access to your bank is required by this package. Host availability and tool permissions vary.
+
+## Pick up where you left off
+
+A household review can run for months. Come back in a private chat and say **“Resume my household review. I have 15 minutes. What changed and who am I waiting on?”** Give the assistant access to the current record through the agreed private channel. You can switch assistants or devices without relying on chat memory.
+
+The assistant asks about new replies, then shows completed work, unanswered requests, overdue checks, blockers, maintenance and one useful next step. If you paused intake, it continues with the next missing fact. A check date only appears when you return. It never schedules a message or changes a setting on its own.
+
+| Where you save | What you get |
+|---|---|
+| On your device | Dated folders. A readable Progress.csv and the complete case.json travel together. Keep the latest verified pair unchanged for the next session. A private workbook also works without Python. |
+| Google Sheets or Excel on OneDrive | One private workbook with dated history, review dates and results, when authorized tools can verify access. |
+| Personal GitHub, optional | The assistant offers setup for a **separate private repository**. Each approved save versions just the checkpoint pair. A new device can read the last verified commit. GitHub receives readable data and retains history. |
+| Conversation only | A handoff for the next visit. Keep a private copy if you need to switch conversations. |
+
+**Never add your records to this project.** Use aliases and keep proof documents, account identifiers and secrets elsewhere. A repo marked private can still expose information to authorized apps. If access or a save cannot be verified, keep the last good local version.
+
+See [return visits](skills/secure-my-life/references/check-ins.md) and [save and restore commands](skills/secure-my-life/references/records.md).
 
 ## What the interview catches
 
@@ -46,10 +63,10 @@ The assistant asks for one fact at a time and uses anything you have already ans
 
 ## Privacy and limits
 
-The [offline helper](skills/secure-my-life/scripts/review.py) is optional. It uses only the Python 3.9+ standard library. It checks intake coverage, orders a draft plan and exports CSV copies. It cannot determine whether an answer is truthful, verify legal authority, protect unencrypted files or enforce another assistant's behavior. The assistant may use the web, connected tools and cloud storage under your chosen permissions. Your assistant and storage provider may retain data.
+The [offline helper](skills/secure-my-life/scripts/review.py) is optional. It uses only the Python 3.9+ standard library. It checks intake coverage, orders a draft plan, exports CSV copies and checks that the restored files agree. It never uploads anything. It cannot determine whether an answer is truthful, verify legal authority, protect unencrypted files or enforce another assistant's behavior. The assistant may use the web, connected tools and cloud storage under your chosen permissions. Your assistant and storage provider may retain data.
 
-Keep household records outside the repository and skill folder. Never send passwords, recovery codes, identity documents or financial identifiers to a chat. Use authorized accounts and safe channels. Consult qualified legal, tax, financial and security professionals when the situation calls for them. Check current official procedures before acting.
+Keep household records outside this software repository and the installed skill folder. Never send passwords, recovery codes, identity documents or financial identifiers to a chat. Use authorized accounts and safe channels. Consult qualified legal, tax, financial and security professionals when the situation calls for them. Check current official procedures before acting.
 
 ## Maintainers
 
-Run `python3 -B -m unittest discover -s tests -v` at the repository root. After changing a packaged file, rebuild the upload package with `python3 -B package_skill.py` before running the tests. The tests use synthetic inputs. For conversational checks, try [the evaluation scenarios](tests/scenarios.md) in fresh sessions without live accounts. Never attach real case files or unredacted screenshots to a bug report.
+Run `python3 -B -m unittest discover -s tests -v` at the repository root. After changing a packaged file, rebuild the upload package with `python3 -B package_skill.py` before running the tests. The tests use synthetic inputs. To replay six months of visits, run `python3 -B tests/six_months.py /absolute/path/to/downloads/secure-my-life.zip /absolute/path/to/new-results` using a trusted build and a new output directory outside Git. Each visit starts a new process using the last checkpoint. To rehearse two devices and a stale write using only local Git, run `python3 -B tests/git_trial.py /absolute/path/to/new-results/2026-*` in a shell that expands the dated folders in order. For conversational checks, try [the evaluation scenarios](tests/scenarios.md) in fresh sessions without live accounts. Never attach real case files or unredacted screenshots to a bug report.

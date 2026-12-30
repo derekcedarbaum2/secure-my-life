@@ -49,4 +49,4 @@ In a simulation, describe proposed steps and what evidence would establish succe
 
 ## Resume
 
-Review new evidence, restrictions, device or state changes, due replies and failures first. Renew intake for changed items. Offer read-only maintenance based on upcoming deadlines, support changes, a new phone, move or household change. Report changes since the previous check. Do not silently turn an earlier batch into continuing permission.
+Follow [the return procedure](check-ins.md). Review new evidence, restrictions, device or state changes, due replies and failures first. Renew intake for changed items. Offer read-only maintenance based on upcoming deadlines, support changes, a new phone, move or household change. Report changes since the previous check. Do not silently turn an earlier batch into continuing permission.

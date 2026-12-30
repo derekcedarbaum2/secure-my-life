@@ -3,6 +3,8 @@
 import argparse
 import csv
 import datetime as dt
+import hashlib
+import io
 import json
 import unicodedata
 from graphlib import TopologicalSorter, CycleError
@@ -20,7 +22,8 @@ STATES = set(("AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI
 GROUPS = {"person": PEOPLE, "grown": PEOPLE[:2], "minor": PEOPLE[2:],
           "device": ["mobile", "computer"], "connected": ["tv", "iot"],
           "money": ["bank", "investment", "payment"]}
-STAGES = "open prepared submitted delivered waiting reported verified failed deferred declined reopened".split()
+STAGES = ("open prepared submitted delivered waiting followed-up response blocked reported "
+          "verified failed deferred declined reopened").split()
 SOURCES = "owner observation provider test agent".split()
 PRIORITIES = ["P1", "P2", "P3"]
 EMPTY = {"", "?", "skip", "skipped", "unknown", "unsure", "later", "tbd", "pending",
@@ -86,13 +89,14 @@ def slot_id(value):
 
 
 def inventory(data):
-    need(isinstance(data, dict) and data.keys() == blank().keys() and data["version"] == 1,
+    need(isinstance(data, dict) and data.keys() - {"visits"} == blank().keys()
+         and type(data["version"]) is int and data["version"] == 1,
          "Expected the version 1 interview fields.")
     for field in ["subjects", "answers", "work", "extra", "totals"]:
         need(isinstance(data[field], dict), "Expected an object for " + field)
     need(isinstance(data["history"], list), "Expected an event list.")
     need(type(data["confirmed"]) is bool, "Confirmation must be true or false.")
-    dt.date.fromisoformat(data["date"])
+    day(data["date"])
     clean(data)
     subjects = data["subjects"]
     people = {k for k, v in subjects.items() if v["kind"] in PEOPLE}
@@ -148,6 +152,12 @@ def questions(data):
     return result
 
 
+def day(value):
+    need(isinstance(value, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value),
+         "Use YYYY-MM-DD dates.")
+    return dt.date.fromisoformat(value)
+
+
 def normalize(note):
     text = unicodedata.normalize("NFKC", note).casefold().replace("’", "'")
     return " ".join(re.findall(r"[\w]+", text.replace("'", "")))
@@ -163,7 +173,7 @@ NONANSWERS = {normalize(s) for s in EMPTY} | {
 
 
 BUREAUS = {"equifax", "experian", "transunion"}
-REQUEST_STATES = {"submitted", "delivered", "waiting"}
+REQUEST_STATES = {"submitted", "delivered", "waiting", "followed-up", "response"}
 CLOSED = {"reported": "Reported", "verified": "Verified", "na": "Excluded", "declined": "Declined"}
 ID_PATTERN = r"[A-Za-z][A-Za-z0-9_-]{0,23}\.[A-Za-z][A-Za-z0-9_-]{0,23}"
 
@@ -191,11 +201,16 @@ def effective_event(event):
     if event["state"] != "verified":
         return event
     note = normalize(event["note"])
+    question = "?" in unicodedata.normalize("NFKC", event["note"])
     if event["id"].split(".")[1] in BUREAUS:
         need(event["source"] == "provider", "A freeze requires a matching bureau confirmation.")
-        if not confirmed_freeze(event):
+        if question or not confirmed_freeze(event):
             return dict(event, state="unverified")
-    elif re.search(r"\b(receipt|acknowledg\w*|submission only|delivery only|pending|failed|"
+    elif question or re.fullmatch(r"(?:provider |carrier )?(?:delivery confirmed|confirmed delivery|"
+                                  r"delivered|(?:request|packet|form|letter) (?:was )?delivered)", note):
+        return dict(event, state="unverified")
+    elif re.search(r"\b(receipt|acknowledg\w*|submission only|delivery only|request received|"
+                   r"not yet|not active|not received|no reply|not completed|not approved|denied|pending|failed|"
                    r"unsuccessful|timed out|not verified|couldnt confirm|no confirmation|did not work|didnt work|not working|not successful|did not pass|didnt pass|not confirmed)\b", note):
         return dict(event, state="unverified")
     return event
@@ -252,6 +267,13 @@ def review(data):
     answers, work = data["answers"], data["work"]
     need(set(answers) <= qs.keys() and set(work) <= answers.keys(),
          "Scope changed. Reconcile stale IDs and preserve prior history privately.")
+    for custom in work.values():
+        need(isinstance(custom, dict) and set(custom) <=
+             {"priority", "owner", "action", "proof", "requires", "effort", "review"},
+             "Check work overrides.")
+        for value in custom.values():
+            safe_text(value)
+        need(custom.get("priority", "P1") in PRIORITIES, "Use P1, P2 or P3.")
     latest = {}
     for qid, answer in answers.items():
         need(isinstance(answer, list) and len(answer) == 2 and answer[0] in
@@ -261,8 +283,9 @@ def review(data):
         need(len(note) >= 3 and note not in NONANSWERS, "Give a concrete answer or leave this question open.")
         if qid == "home.scope":
             need(answer[0] == "reported" and not re.search(
-                r"\b(?:(?:authority|consent|permission) (?:is |was |remains )?"
-                r"(?:withdrawn|revoked|unresolved|unclear|unknown|pending)|"
+                r"\b(?:(?:authority|consent|permission) (?:is |was |remains |has been |had been )?"
+                r"(?:withdrawn|revoked|unresolved|unclear|unknown|pending|denied|expired|not granted)|"
+                r"(?:no|without|lacks?) (?:current |valid )?(?:authority|consent|permission)|"
                 r"(?:withdrew|revoked|rescinded|withheld) (?:their |my |the )?(?:authority|consent|permission))\b",
                 note), "Confirm scope and authority or narrow the inventory.")
         if qid in ("home.scope", "home.goals"):
@@ -280,7 +303,7 @@ def review(data):
         need(key in answers and answers[key][0] != "na", "Unmatched event. Resolve attribution first.")
         need(event["state"] in STAGES and event["source"] in SOURCES, "Check event type.")
         safe_text(event["note"])
-        when = dt.date.fromisoformat(event["date"])
+        when = day(event["date"])
         if key in latest:
             need(when >= dt.date.fromisoformat(latest[key]["date"]), "Order events by recording date.")
         if event["state"] == "verified":
@@ -292,6 +315,24 @@ def review(data):
         need(scope["state"] == "reported" and scope["source"] == "owner"
              and normalize(scope["note"]) == "scope reconfirmed",
              "Scope changed. Review authority and record a fresh owner confirmation.")
+    visits = data.get("visits", [])
+    need(isinstance(visits, list), "Expected an ordered check-in list.")
+    prev, offset = day(data["date"]), 0
+    for number, visit in enumerate(visits):
+        need(isinstance(visit, dict) and set(visit) == {"date", "through"},
+             "Unexpected check-in fields.")
+        stamp, end = day(visit["date"]), visit["through"]
+        need(prev <= stamp and type(end) is int and offset <= end <= len(data["history"]),
+             "Check-in history changed. Reconcile the earlier record.")
+        need(all(day(e["date"]) <= stamp for e in data["history"][offset:end]),
+             "A check-in cannot contain a later event.")
+        if number:
+            need(all(day(e["date"]) >= prev for e in data["history"][offset:end]),
+                 "Use the recording date and describe earlier occurrences in the note.")
+        prev, offset = stamp, end
+    if visits:
+        need(all(day(e["date"]) >= prev for e in data["history"][offset:]),
+             "Use the recording date and describe earlier occurrences in the note.")
     return qs, missing, latest
 
 
@@ -309,7 +350,7 @@ def plan(data):
         observations[key] = max(intake, stamp)
         if stage in REQUEST_STATES:
             outstanding.add(key)
-        if stage == "failed":
+        if stage in {"failed", "unverified"}:
             uncertain.add(key)
         if stage == "verified":
             outstanding.discard(key)
@@ -327,12 +368,7 @@ def plan(data):
         if (key in outstanding or key in uncertain) and state == "reported":
             state = "unverified"
         custom = data["work"].get(key, {})
-        need(isinstance(custom, dict) and set(custom) <= {"priority", "owner", "action", "proof", "requires", "effort", "review"},
-             "Check work overrides.")
-        for value in custom.values():
-            safe_text(value)
         rank = custom.get("priority", rank)
-        need(rank in PRIORITIES, "Use P1, P2 or P3.")
         owner = sub["owner"] if sub else "household"
         if sub and sub["access"] in {"plan-only", "managed"}:
             owner = "owner only" if sub["access"] == "plan-only" else "administrator only"
@@ -349,22 +385,26 @@ def plan(data):
         if rank in PRIORITIES:
             row.update({k: v for k, v in custom.items() if k != "priority"})
         else:
-            row.update({k: custom[k] for k in ("requires", "review") if k in custom})
+            row.update({k: custom[k] for k in ("requires", "review", "effort", "owner", "proof") if k in custom})
         # A transition in the ledger supersedes cached instructions, even on resume.
         if key in outstanding and rank in PRIORITIES:
             row["action"] = "Check the existing request with the provider. Do not send a duplicate."
-        elif key in uncertain and rank in PRIORITIES:
+        elif key in uncertain and rank in PRIORITIES and state != "unverified":
             row["action"] = "Check the outcome of the previous attempt before retrying. Do not repeat it automatically."
         elif state == "unverified":
             check = action if key not in data["extra"] else "Review evidence for this exact item before acting."
             row["action"] = "Confirm the current status first. " + check
+        if state == "blocked":
+            row["action"] = "Review the blocker with the responsible person before proceeding."
+        if state == "response":
+            row["action"] = "Resolve the provider reply on the existing request. Do not send a duplicate."
         rows.append(row)
     return sort_plan(rows, defaults, changes, observations)
 
 
 def print_plan(data):
     rows = plan(data)
-    print("# Household review\n\nPrivate working draft · " + data["date"] + " · no actions authorized")
+    print("# Household review\n\nPrivate working draft · intake " + data["date"] + " · no actions authorized")
     current = None
     for row in rows:
         if row["priority"] != current:
@@ -411,12 +451,229 @@ def export(data, folder):
             writer.writerows([cell(row[k]) for k in fields] for row in records)
 
 
+PROGRESS = ("as_of id queue timing review priority subject owner state blocked_by "
+            "action effort proof evidence requires topic record_sha256").split()
+DUE = {"Today", "Overdue"}
+ACTIVE = ("Follow up", "Ready", "Maintenance")
+QUEUES = (*ACTIVE, "Waiting", "Blocked", "Completed", "Reported", "Declined", "Excluded")
+
+
+def timing(review_on, today):
+    text = review_on.strip()
+    if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", text):
+        target = day(text)
+        return "Overdue" if target < today else "Today" if target == today else "Upcoming"
+    need(not re.match(r"^\d{1,4}[-/.]\d", text),
+         "Use an exact YYYY-MM-DD check date or a named trigger.")
+    return "Trigger"
+
+
+def check_date(data, as_of):
+    today = day(as_of)
+    visits = data.get("visits", [])
+    need(day(data["date"]) <= today and (not visits or day(visits[-1]["date"]) <= today)
+         and all(day(event["date"]) <= today for event in data["history"]),
+         "Check the local date. The record contains later evidence or a later visit.")
+    return today
+
+
+def progress(data, as_of):
+    """Compute current queues from evidence and the owner's local date, without editing the record."""
+    rows = plan(data)
+    today = check_date(data, as_of)
+    index = {row["id"]: row for row in rows}
+    catalog = questions(data)
+    required = {key for r in rows if r["priority"] not in {"Excluded", "Declined"}
+                for key in prerequisites(r["requires"])}
+    for row in rows:
+        row.update(as_of=as_of, blocked_by="", timing=timing(row["review"], today))
+        row["review"] = row["review"].strip()
+
+    # A due maintenance check no longer clears an active dependency.
+    current = {r["id"] for r in rows if r["state"] == "verified" and r["timing"] not in DUE}
+    while True:
+        stale = {k for k in current if set(prerequisites(index[k]["requires"])) - current}
+        if not stale:
+            break
+        current -= stale
+
+    for row in rows:
+        key, state, due = row["id"], row["state"], row["timing"] in DUE
+        sub = data["subjects"].get(key.split(".")[0], {})
+        missing = [k for k in prerequisites(row["requires"]) if k not in current]
+        if row["priority"] in {"Declined", "Excluded"}:
+            row.update(queue=row["priority"], timing="Inactive")
+            continue
+        needs_check = state == "reported" and key in required
+        if state in {"verified", "reported"} and not (due or missing or needs_check):
+            row["queue"] = "Completed" if state == "verified" else "Reported"
+            continue
+        reason = []
+        if sub.get("access") in {"managed", "plan-only"}:
+            reason.append(row["owner"])
+        if missing:
+            reason.extend(missing)
+        if state == "blocked" or (state == "deferred" and not due):
+            reason.append(row["evidence"])
+        if reason:
+            row.update(queue="Blocked", blocked_by=" · ".join(reason),
+                       action="Resolve the blocker with the responsible person. No automatic retry.")
+        elif needs_check:
+            row.update(queue="Follow up", action="Verify this reported prerequisite. " + row["topic"])
+        elif state in {"verified", "reported"}:
+            row.update(queue="Maintenance", action="Recheck the prior result. " + row["topic"])
+        elif state in REQUEST_STATES and state != "response":
+            if row["timing"] == "Upcoming":
+                row.update(queue="Waiting", action="Await the existing reply. Do not submit again.")
+            else:
+                row["queue"] = "Follow up"
+                if row["timing"] == "Trigger":
+                    row["action"] = "Check the response window and agree on a check date. Do not resubmit."
+        elif state in {"response", "failed", "deferred", "unverified"}:
+            row["queue"] = "Follow up"
+            if state == "deferred":
+                row["action"] = "Check whether the hold can be lifted before any further work."
+        else:
+            row["queue"] = "Ready"
+        if row["queue"] in ACTIVE and row["priority"] not in PRIORITIES:
+            row["priority"] = data["work"].get(key, {}).get("priority", catalog[key][1])
+    return rows
+
+
+def check_order(r):
+    timing_rank = {"Overdue": 0, "Today": 1, "Trigger": 2, "Upcoming": 3}
+    return (r["priority"], timing_rank.get(r["timing"], 4),
+            r["review"] if r["timing"] != "Trigger" else "")
+
+
+def fits(effort, minutes):
+    if minutes is None:
+        return True
+    match = re.fullmatch(r"([1-9][0-9]*)\s*(?:min|mins|minute|minutes)", effort.strip(), re.I)
+    return bool(match and int(match[1]) <= minutes)
+
+
+def resume(data, as_of, minutes=None):
+    rows = progress(data, as_of)
+    visits, events = data.get("visits", []), data["history"]
+    print("# Check-in · " + as_of + " · no actions authorized")
+    offset = 0
+    if visits:
+        last = visits[-1]
+        offset = last["through"]
+        start = visits[-2]["through"] if len(visits) > 1 else 0
+        print("\nLast save · " + last["date"])
+        for event in events[start:offset]:
+            print("- Saved · {id} · {state} · {note}".format(**effective_event(event)))
+    for event in events[offset:]:
+        print("- New · {date} · {id} · {state} · {note}".format(**effective_event(event)))
+    ordered = sorted(rows, key=check_order)
+    due = [r for r in ordered if r["timing"] in DUE]
+    print("\n## Due or overdue ·", len(due))
+    for row in due:
+        print("- {id} · {review} · {timing} · {queue} · {owner}".format(**row))
+    eligible = [r for r in ordered if r["queue"] in ACTIVE]
+    candidate = next((r for r in eligible if fits(r["effort"], minutes)), None)
+    print("\n## Next for review")
+    if candidate:
+        print("- {id} · {owner} · {action} · {effort}".format(**candidate))
+    elif eligible:
+        print("No known estimate fits. Ask about a smaller preparation step for", eligible[0]["id"])
+    else:
+        print("No unblocked work to suggest. Check for new replies, changes or blockers.")
+    upcoming = [r["review"] for r in rows if r["timing"] == "Upcoming"]
+    if upcoming:
+        date = min(upcoming)
+        print("\nNext dated check ·", date, "·", ", ".join(r["id"] for r in rows if r["review"] == date))
+    for group in QUEUES:
+        items = [r for r in ordered if r["queue"] == group]
+        print("\n##", group, "·", len(items))
+        for row in items:
+            print("- {id} · {subject} · {owner} · {state} · {review}".format(**row))
+            if row["blocked_by"]:
+                print("  - Needs ·", row["blocked_by"])
+
+
+def serialized(data):
+    return (json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False) + "\n").encode("utf-8")
+
+
+def csv_copy(rows, data):
+    fingerprint = hashlib.sha256(serialized(data)).hexdigest()
+    stream = io.StringIO(newline="")
+    writer = csv.writer(stream, quoting=csv.QUOTE_ALL)
+    writer.writerow(PROGRESS)
+    writer.writerows([cell(row[k]) for k in PROGRESS[:-1]] + [fingerprint] for row in rows)
+    return stream.getvalue().encode("utf-8-sig")
+
+
+def save_copy(folder, data, csv_bytes=None):
+    folder.mkdir(mode=0o700)
+    files = {"case.json": serialized(data)}
+    if csv_bytes is not None:
+        files["Progress.csv"] = csv_bytes
+    for name, body in files.items():
+        target = folder / name
+        with target.open("xb") as f:
+            f.write(body)
+        need(target.read_bytes() == body, "Readback failed. Discard this incomplete copy.")
+
+
+def intake_receipt(saved):
+    stamp = saved["visits"][-1]["date"]
+    checksum = hashlib.sha256(serialized(saved)).hexdigest()
+    return ("as_of,phase,record_sha256\r\n" + stamp + ",intake," + checksum + "\r\n").encode("utf-8-sig")
+
+
+def checkpoint(data, output, as_of, intake=False):
+    if intake:
+        _, missing, _ = review(data)
+        need(missing and not data["confirmed"], "Pause is only for unconfirmed intake.")
+        check_date(data, as_of)
+    else:
+        rows = progress(data, as_of)
+    visits = [*data.get("visits", []), dict(date=as_of, through=len(data["history"]))]
+    saved = dict(data, visits=visits)
+    save_copy(output, saved, intake_receipt(saved) if intake else csv_copy(rows, saved))
+
+
+def restore(data, folder, output):
+    need({f.name for f in folder.iterdir()} == {"case.json", "Progress.csv"},
+         "Stage only case.json and Progress.csv from one revision.")
+    csv_file = folder / "Progress.csv"
+    need(csv_file.is_file() and not csv_file.is_symlink() and data.get("visits"),
+         "Use a complete checkpoint with a regular CSV.")
+    _, missing, _ = review(data)
+    last = data["visits"][-1]
+    need(last["through"] == len(data["history"]), "The record contains unsaved events.")
+    need((folder / "case.json").read_bytes() == serialized(data),
+         "Record encoding or contents changed. Use the unchanged checkpoint pair.")
+    if missing:
+        need(not data["confirmed"], "Resolve conflicting intake confirmation.")
+        expected = intake_receipt(data)
+    else:
+        expected = csv_copy(progress(data, last["date"]), data)
+    need(csv_file.read_bytes() == expected,
+         "CSV differs from the record. Reconcile edits and revision before restoring.")
+    save_copy(output, data)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=["new", "pending", "plan", "export"])
+    parser.add_argument("operation", choices=["new", "pending", "plan", "export",
+                                              "resume", "checkpoint", "pause", "restore"])
     parser.add_argument("folder", help="Absolute private case directory")
-    parser.add_argument("output", nargs="?", help="New private directory for CSV copies")
+    parser.add_argument("output", nargs="?", help="New private output directory")
+    parser.add_argument("--as-of", help="Local check-in date YYYY-MM-DD (defaults to today)")
+    parser.add_argument("--minutes", type=int, help="Time available for one next step on resume")
     args = parser.parse_args()
+    need(args.minutes is None or (args.operation == "resume" and args.minutes > 0),
+         "Use positive whole minutes on resume only.")
+    need(bool(args.output) == (args.operation in {"checkpoint", "pause", "restore", "export"}),
+         "Check the number of folders for this command.")
+    need(args.as_of is None or args.operation in {"checkpoint", "pause", "resume"},
+         "Use --as-of only with checkpoint, pause or resume.")
+    as_of = args.as_of or dt.date.today().isoformat()
     folder = private_path(args.folder)
     record = folder / "case.json"
     if args.operation == "new":
@@ -434,6 +691,18 @@ def main():
             print("\n".join(missing))
             sys.exit(2)
         print("Required rows present. Verify the meaning of each answer before presenting a plan.")
+    elif args.operation == "resume":
+        _, missing, _ = review(data)
+        if missing:
+            print("Intake incomplete. Resume with one missing detail from", missing[0])
+            sys.exit(2)
+        resume(data, as_of, args.minutes)
+    elif args.operation in {"checkpoint", "pause"}:
+        checkpoint(data, private_path(args.output), as_of, intake=args.operation == "pause")
+        print("Saved a new local checkpoint. The source remains unchanged. No upload.")
+    elif args.operation == "restore":
+        restore(data, folder, private_path(args.output))
+        print("Checked the CSV against the saved case and restored a new local working copy.")
     elif args.operation == "plan":
         print_plan(data)
     else:

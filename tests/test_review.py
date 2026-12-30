@@ -225,20 +225,25 @@ class Review(unittest.TestCase):
         with ZipFile(SKILL / "assets" / "tracker.xlsx") as book:
             tabs = ET.fromstring(book.read("xl/workbook.xml")).findall(".//{*}sheet")
             self.assertEqual([s.attrib["name"] for s in tabs],
-                             "Review Totals Inventory Extra Answers Work History Plan".split())
+                             "Review Totals Inventory Extra Answers Work History Plan Visits".split())
             for filename in book.namelist():
                 self.assertTrue(filename.endswith((".xml", ".rels")))
                 xml = ET.fromstring(book.read(filename))
                 self.assertFalse(any(x.get("TargetMode") == "External" for x in xml.iter()))
                 self.assertFalse(xml.findall(".//{*}f"))
-            for i in range(1, 9):
+            for i in range(1, 10):
                 tree = ET.fromstring(book.read("xl/worksheets/sheet%d.xml" % i))
                 self.assertIsNotNone(tree.find(".//{*}pane"))
                 self.assertIsNotNone(tree.find(".//{*}dataValidation"))
                 table = ET.fromstring(book.read("xl/tables/table%d.xml" % i))
                 self.assertIsNotNone(table.find(".//{*}autoFilter"))
-                if i == 8:
-                    self.assertEqual([c.get("name") for c in table.findall(".//{*}tableColumn")], r.FIELDS)
+                if i in {7, 8}:
+                    options = [set((e.text or "").strip('"').split(","))
+                               for e in tree.findall(".//{*}formula1")]
+                    self.assertTrue(any(set(r.STAGES) <= o for o in options))
+                if i in {8, 9}:
+                    self.assertEqual([c.get("name") for c in table.findall(".//{*}tableColumn")],
+                                     r.FIELDS if i == 8 else ["date", "through"])
                 if i > 2:
                     for row in tree.findall(".//{*}row")[1:]:
                         self.assertFalse("".join(row.itertext()).strip())

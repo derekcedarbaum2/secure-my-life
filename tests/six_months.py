@@ -1,0 +1,383 @@
+"""Replay six fictional months using a reviewed release ZIP and a new absolute output path.
+
+Run with Python 3.9+ and assertions enabled. No live services, accounts or device changes.
+Each command starts a fresh interpreter. Only a checkpoint survives between visits.
+"""
+import argparse
+from collections import Counter
+import csv
+from dataclasses import dataclass
+from datetime import date
+import json
+from pathlib import Path, PurePosixPath
+import stat
+import subprocess
+import sys
+import tempfile
+from zipfile import ZipFile
+
+
+START = "2026-01-05"
+END = "2026-07-05"
+CHILD_FILES = ("Child.equifax", "Child.experian", "Child.transunion")
+WHEN_CHANGED = "When circumstances change"
+
+
+def inventory(case):
+    """Synthetic answers written independently of the packaged question catalog."""
+    subjects = {
+        "Parent": ("adult", "Parent", "self"),
+        "Child": ("child", "Child under sixteen", "guardian"),
+        "Mail": ("email", "Primary inbox", "self"),
+        "School": ("service", "Guardian portal", "authorized"),
+        "Phone": ("mobile", "Personal phone", "self"),
+        "Laptop": ("computer", "Personal laptop", "self"),
+        "Router": ("network", "Home gateway", "self"),
+        "Bank": ("bank", "Checking account", "self"),
+        "Policy": ("insurance", "Renters policy", "self"),
+        "Rental": ("property", "Rented apartment", "self"),
+    }
+    case["date"] = START
+    for key, (kind, label, access) in subjects.items():
+        case["subjects"][key] = dict(kind=kind, label=label, state="OR", owner="Parent", access=access)
+    counts = Counter(item["kind"] for item in case["subjects"].values())
+    case["totals"] = {kind: counts[kind] for kind in case["totals"]}
+    case["extra"] = {
+        "Parent.siteA": ["Did directory A suppress the listing?", "P3", "Check the original listing."],
+        "Parent.siteB": ["Did directory B suppress the listing?", "P3", "Check the original listing."],
+    }
+    reported = {
+        "home.goals": "Protect school pickup, family photos and rent payments. Weekend downtime is fine.",
+        "home.scope": "One Oregon parent acting for self and as guardian for one child. No other adults.",
+        "home.access": "A spare sign-in factor and a paper contact list are available away from the phone.",
+        "home.callback": "Parent and child call back on a familiar number before trusting an urgent request.",
+        "home.backup": "Photo archive has two independent copies. A sample opened from the offline copy.",
+        "home.exposure": "No shared drives or public albums. Photo permissions limited to selected images.",
+        "home.dependents": "An approved relative can collect the child and provide overnight care. Will names a guardian.",
+        "home.insurance": "Health, disability and life cover through work. Renters policy includes liability. No car.",
+        "Parent.email": "Parent recovered the primary inbox with a spare key while the phone was offline.",
+        "Parent.vault": "Unique logins and breach alerts in a private vault. Backup factor kept separately.",
+        "Parent.carrier": "Parent manages the only line and reports SIM change and transfer protection.",
+        "Parent.experian": "Parent recalls an active security freeze and no recent lift.",
+        "Parent.transunion": "Parent recalls an active security freeze and no recent lift.",
+        "Parent.reports": "No unexpected accounts, disputes, planned applications or specialty screening.",
+        "Parent.tax": "Parent can recover the tax portal and retrieve the annual identity protection PIN privately.",
+        "Parent.privacy": "Two public directory matches tracked separately. No other listings or unwanted offers.",
+        "Parent.apps": "Messaging sessions limited to personal devices. No public location or shared purchases.",
+        "Parent.estate": "Will and digital instructions kept together. Named representative knows how to locate them.",
+        "Child.reports": "Guardian reports no unusual mail, suspected misuse or upcoming applications.",
+        "Child.tax": "Guardian handles dependent filing. No separate tax account or unexpected notices.",
+        "Child.privacy": "Guardian reports no public listing, school directory entry or unwanted offers.",
+        "Child.apps": "Guardian portal only. No separate social accounts, location sharing or purchases.",
+        "Child.school": "School has current pickup permissions. Guardian disabled directory and photo publication.",
+        "Mail.mailbox": "Spare sign-in key, recognized sessions and filters. No forwarding, delegates or app passwords.",
+        "School.control": "Parent uses a private guardian login with inbox recovery. School controls account access.",
+        "Phone.lock": "Parent alone unlocks the encrypted phone. Automatic lock and theft protection enabled.",
+        "Phone.software": "Store apps only. Parent removed unused grants and found no remote access tools.",
+        "Phone.restore": "Parent recovered contacts and a sample photo on a replacement phone from protected backup.",
+        "Laptop.lock": "Parent uses a separate login and disk encryption. Recovery material kept off the laptop.",
+        "Laptop.software": "One browser profile, standard store apps and no remote helpers or extensions.",
+        "Router.router": "Single supported gateway with automatic updates, guest isolation and remote admin off.",
+        "Bank.signIn": "Sole owner uses two factors and a separate recovery route. No delegated access.",
+        "Bank.banking": "Card and payee controls enabled. No paper checks. Rent autopay must keep clearing.",
+        "Policy.coverage": "Parent reviewed household contents, exclusions, payment and claim route at renewal.",
+        "Rental.records": "Oregon tenant receives paper notices and pays through the bank. No move planned.",
+    }
+    case["answers"] = {key: ["reported", answer] for key, answer in reported.items()}
+    case["answers"].update({
+        "Child.email": ["na", "No child mailbox or independent sign-in."],
+        "Child.vault": ["na", "No child-managed logins or credentials."],
+        "Child.carrier": ["na", "The child has no mobile line."],
+        "Parent.equifax": ["unverified", "Parent found an old letter but could not establish current status."],
+    })
+    case["work"]["Parent.equifax"] = dict(review="2026-01-19", action="Check the parent's current freeze status.",
+                                         proof="Equifax shows the parent's freeze is active.", effort="10 min")
+    # Review dates here and below are household reminders, never statutory deadlines.
+    gaps = {
+        "Laptop.restore": ("Files backed up nightly but no restore test.", "2026-01-19",
+                           "Recover a harmless sample to a separate folder.", "Recovered sample opens."),
+        "Laptop.patch": ("Supported laptop has a pending system upgrade.", "2026-02-18",
+                         "Check upgrade readiness after recovery works.", "New build running and ordinary apps work."),
+        "Phone.patch": ("Supported phone has a pending store update.", "2026-01-19",
+                        "Review the pending app update.", "Updated app opens on the supported phone."),
+        "Bank.transfers": ("Rent is the only scheduled transfer. Alert delivery has never been tested.", "2026-02-02",
+                           "Use a test alert without moving money.", "Expected notification arrives."),
+        "Parent.incapacity": ("Health directive in place. No backup authority for bills.", "2026-05-06",
+                              "Discuss financial authority with counsel.", "Separate financial authority confirmed."),
+    }
+    for key in CHILD_FILES:
+        gaps[key] = ("Guardian has never requested a freeze here.", "2026-01-19",
+                     "Prepare one child freeze packet for this bureau.", "Bureau confirms this child's freeze.")
+    for key in case["extra"]:
+        gaps[key] = ("Parent found a public listing here.", "2026-04-22",
+                     "Review this directory's suppression option.", "Original listing no longer visible.")
+    for key, (answer, review, action, proof) in gaps.items():
+        case["answers"][key] = ["gap", answer]
+        case["work"][key] = dict(review=review, action=action, proof=proof, effort="15 min")
+    case["work"]["Parent.incapacity"]["effort"] = "One consultation"
+    case["work"]["Laptop.patch"]["effort"] = "One hour"
+    case["work"]["Laptop.patch"]["requires"] = "Laptop.restore"
+
+
+@dataclass(frozen=True)
+class Visit:
+    date: str
+    circumstance: str
+    outcome: str
+    # Each event gives the ID, state, source, note and next review.
+    events: tuple
+    # Expected queue and optional timing after this visit.
+    checks: dict
+
+
+def freeze(key):
+    return key, "verified", "provider", "Freeze active for " + key, WHEN_CHANGED
+
+
+VISITS = (
+    Visit(START, "The laptop restore question was skipped.",
+          "Planning waited for the answer and owner confirmation. The upgrade depends on recovery.",
+          (), {"Laptop.patch": ("Blocked",), "Parent.equifax": ("Follow up",)}),
+    Visit("2026-01-19", "The parent mailed one packet to each bureau. A restored file would not open.",
+          "Three requests are waiting. The parent's own confirmation leaves the child's files open.",
+          tuple((key, "submitted", "owner", "Guardian mailed one packet.", "2026-02-10") for key in CHILD_FILES) + (
+              freeze("Parent.equifax"),
+              ("Laptop.restore", "failed", "test", "Restored sample would not open.", "2026-02-02"),
+              ("Phone.patch", "verified", "observation", "Current app version opened normally.", "2026-04-15"),
+          ), {"Laptop.patch": ("Blocked",), "Parent.equifax": ("Completed",),
+              **{key: ("Waiting", "Upcoming") for key in CHILD_FILES}}),
+    Visit("2026-02-02", "Tracking showed all three deliveries. TransUnion sent only a receipt.",
+          "No child freeze is confirmed. A second restore worked and cleared the laptop upgrade.",
+          tuple((key, "delivered", "observation", "Carrier recorded packet delivery.", "2026-02-10")
+                for key in CHILD_FILES) + (
+              ("Child.transunion", "response", "provider", "Receipt only. No placement decision.", "2026-02-18"),
+              ("Laptop.restore", "verified", "test", "Separate copy opened and matched the sample.", "2026-07-01"),
+              ("Bank.transfers", "verified", "test", "Test alert arrived. Scheduled rent unchanged.", "2026-08-03"),
+          ), {"Child.equifax": ("Waiting", "Upcoming"), "Child.experian": ("Waiting", "Upcoming"),
+              "Child.transunion": ("Follow up", "Upcoming"),
+              "Laptop.restore": ("Completed",), "Laptop.patch": ("Ready",), "Bank.transfers": ("Completed",)}),
+    Visit("2026-02-18", "Equifax confirmed the child's freeze. Experian was silent and the receipt review came due.",
+          "Only Equifax closed. Experian is overdue and TransUnion needs a status check today.",
+          (freeze("Child.equifax"),
+           ("Laptop.patch", "verified", "observation", "New system build running and routine apps open.", "2026-08-18")),
+          {"Child.equifax": ("Completed",), "Child.experian": ("Follow up", "Overdue"),
+           "Child.transunion": ("Follow up", "Today"), "Laptop.patch": ("Completed",)}),
+    Visit("2026-03-04", "TransUnion confirmed placement. The guardian asked Experian about the existing request.",
+          "Two child freezes confirmed. Experian's new follow-up date is March 18.",
+          (freeze("Child.transunion"),
+           ("Child.experian", "followed-up", "owner", "Asked about the original packet.", "2026-03-18")),
+          {"Child.transunion": ("Completed",), "Child.experian": ("Waiting", "Upcoming")}),
+    Visit("2026-03-25", "The revised Experian review date passed without a reply.",
+          "The existing request is overdue again. No replacement packet was mailed.",
+          (), {"Child.experian": ("Follow up", "Overdue")}),
+    Visit("2026-04-22", "After four weeks away the guardian found the last freeze confirmation.",
+          "All three child freezes are confirmed. A phone review is due and two opt-outs are pending.",
+          (freeze("Child.experian"),
+           ("Parent.siteA", "submitted", "owner", "Requested listing suppression from directory A.", "2026-05-20"),
+           ("Parent.siteB", "submitted", "owner", "Requested listing suppression from directory B.", "2026-05-20")),
+          {"Child.experian": ("Completed",), "Phone.patch": ("Maintenance", "Overdue"),
+           "Parent.siteA": ("Waiting",), "Parent.siteB": ("Waiting",)}),
+    Visit("2026-05-06", "One listing disappeared. The first available legal appointment was in June.",
+          "Directory A closed independently. Directory B remains open and financial authority is unresolved.",
+          (("Parent.siteA", "verified", "observation", "Original listing absent on a signed-out check.", "2026-08-05"),
+           ("Phone.patch", "verified", "observation", "New app version opened normally.", "2026-08-05"),
+           ("Parent.incapacity", "blocked", "owner", "Awaiting consultation on bill-paying authority.", "2026-06-19")),
+          {"Parent.siteA": ("Completed",), "Parent.siteB": ("Waiting",),
+           "Phone.patch": ("Completed",), "Parent.incapacity": ("Blocked",)}),
+    Visit("2026-05-20", "Directory B acknowledged the request but the listing was still visible.",
+          "Its reply is recorded separately. A fresh visibility check is scheduled for June 3.",
+          (("Parent.siteB", "response", "provider", "Request acknowledged. Suppression undecided.", "2026-06-03"),),
+          {"Parent.siteA": ("Completed",), "Parent.siteB": ("Follow up", "Upcoming")}),
+    Visit("2026-06-03", "A bank app reset stopped test alerts. The second directory still showed the listing.",
+          "The previously verified alert test reopened. The parent followed up on the existing opt-out.",
+          (("Bank.transfers", "reopened", "test", "No alert arrived after the app reset.", "2026-06-04"),
+           ("Parent.siteB", "followed-up", "owner", "Asked about continued visibility.", "2026-07-01")),
+          {"Bank.transfers": ("Ready",), "Parent.siteB": ("Waiting", "Upcoming")}),
+    Visit("2026-06-19", "The parent retested notifications and met with counsel.",
+          "Alert delivery was verified again. The consultation left a financial authority decision open.",
+          (("Bank.transfers", "verified", "test", "Fresh test alert arrived. No transfer made.", "2026-09-19"),
+           ("Parent.incapacity", "open", "owner", "Met counsel. Still considering who should assist.", "2026-07-15")),
+          {"Bank.transfers": ("Completed",), "Parent.incapacity": ("Ready",)}),
+    Visit(END, "Six months after intake, the second directory has still given no decision.",
+          "The overdue restore test blocks the next upgrade check. Directory B and financial authority remain open.",
+          (), {"Parent.siteB": ("Follow up", "Overdue"), "Laptop.restore": ("Maintenance", "Overdue"),
+               "Laptop.patch": ("Blocked",), "Parent.incapacity": ("Ready",), **{key: ("Completed",) for key in CHILD_FILES}}),
+)
+
+
+def unpack(archive, folder):
+    """Check paths before extracting. This still executes code, so use a trusted build."""
+    with ZipFile(archive) as release:
+        seen = set()
+        for member in release.infolist():
+            name = member.filename
+            path = PurePosixPath(name)
+            if (not path.parts or path.parts[0] != "secure-my-life" or ".." in path.parts
+                    or "\\" in name or ":" in name or name.casefold() in seen
+                    or stat.S_ISLNK(member.external_attr >> 16)):
+                raise ValueError("Unsafe or duplicate archive member")
+            seen.add(name.casefold())
+        release.extractall(folder)
+    skill = folder / "secure-my-life"
+    assert (skill / "scripts" / "review.py").is_file()
+    return skill
+
+
+def command(skill, *args, status=0):
+    result = subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", "scripts/review.py", *map(str, args)],
+                            cwd=skill, capture_output=True, encoding="utf-8", timeout=30)
+    assert result.returncode == status, (args[0], result.returncode, result.stderr, result.stdout)
+    return result.stdout
+
+
+def read_case(folder):
+    return json.loads((folder / "case.json").read_text(encoding="utf-8"))
+
+
+def write_case(folder, case):
+    (folder / "case.json").write_text(json.dumps(case, indent=2) + "\n", encoding="utf-8")
+
+
+def intake(skill, folder):
+    command(skill, "new", folder)
+    case = read_case(folder)
+    assert case["version"] == 1 and not case["confirmed"] and not case["history"]
+    inventory(case)
+    missing = "Laptop.restore"
+    answer, work = case["answers"].pop(missing), case["work"].pop(missing)
+
+    def check_incomplete(prompt):
+        write_case(folder, case)
+        assert prompt in command(skill, "pending", folder, status=2)
+        assert prompt in command(skill, "resume", folder, "--as-of", START, status=2)
+        assert not command(skill, "plan", folder, status=1)
+        premature = folder.parent / "incomplete"
+        command(skill, "checkpoint", folder, premature, "--as-of", START, status=1)
+        assert not premature.exists()
+
+    check_incomplete(missing)
+    case["answers"][missing], case["work"][missing] = answer, work
+    check_incomplete("Confirm the complete inventory")
+    paused = folder.parent / "paused"
+    command(skill, "pause", folder, paused, "--as-of", START)
+    resumed = folder.parent / "resumed"
+    command(skill, "restore", paused, resumed)
+    assert read_case(resumed)["answers"] == case["answers"]
+    assert "Confirm the complete" in command(skill, "resume", resumed, "--as-of", START, status=2)
+    case["confirmed"] = True
+    write_case(folder, case)
+    command(skill, "pending", folder)
+    assert missing in command(skill, "plan", folder)
+    return case
+
+
+def verify_progress(checkpoint, visit, case):
+    assert {f.name for f in checkpoint.iterdir()} == {"case.json", "Progress.csv"}
+    with (checkpoint / "Progress.csv").open(encoding="utf-8-sig", newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    index = {row["id"]: row for row in rows}
+    assert len(rows) == len(index) and index.keys() == case["answers"].keys()
+    assert all(row["as_of"] == visit.date and row["owner"] for row in rows)
+    for key, expectation in visit.checks.items():
+        row = index[key]
+        actual = (row["queue"], row["timing"])[:len(expectation)]
+        assert actual == expectation, (visit.date, key, expectation, actual)
+
+    # These fixtures have one result per topic. A receipt cannot close a request
+    # and no other person's or bureau's confirmation should spill into this row.
+    latest = {event["id"]: event["state"] for event in case["history"]}
+    for key, work in case["work"].items():
+        row = index[key]
+        state = latest.get(key, case["answers"][key][0])
+        assert row["state"] == state and row["review"] == work["review"], (visit.date, key, row)
+        if state in {"submitted", "delivered", "response", "followed-up"}:
+            assert row["queue"] in {"Waiting", "Follow up"} and "existing" in row["action"], row
+            assert "packet" not in row["action"].lower(), row
+        if key in CHILD_FILES:
+            assert row["owner"] == "Parent"
+            assert (row["queue"] == "Completed") == (state == "verified")
+    assert ("Laptop.restore" in index["Laptop.patch"]["blocked_by"]) == (
+        index["Laptop.restore"]["queue"] != "Completed")
+    return rows
+
+
+def replay(skill, output):
+    dashboards = output / "dashboards"
+    dashboards.mkdir(mode=0o700)
+    visits = []
+    previous = None
+    saved = None
+    for visit in VISITS:
+        day = date.fromisoformat(visit.date)
+        gap = (day - date.fromisoformat(previous.name)).days if previous else 0
+        checkpoint = output / visit.date
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = Path(temporary).resolve() / "working"
+            if previous is None:
+                case = intake(skill, folder)
+            else:
+                command(skill, "restore", previous, folder)
+                case = read_case(folder)
+                assert case == saved, "Restore lost or changed prior evidence"
+                opening = command(skill, "resume", folder, "--as-of", visit.date)
+                assert previous.name in opening and visit.date in opening
+            for key, state, source, note, review in visit.events:
+                case["history"].append(dict(id=key, state=state, date=visit.date, source=source, note=note))
+                case["work"][key]["review"] = review
+                if key == "Parent.incapacity" and state == "open":
+                    case["work"][key].update(action="List questions about the proposed helper for counsel.",
+                                             effort="10 min")
+            write_case(folder, case)
+            dashboard = command(skill, "resume", folder, "--as-of", visit.date)
+            if visit.date == END:
+                short = command(skill, "resume", folder, "--as-of", visit.date, "--minutes", "10")
+                assert "Parent.incapacity" in short.split("## Next for review")[1].split("\n\n")[0]
+                assert "Laptop.restore" in dashboard.split("## Next for review")[1].split("\n\n")[0]
+                assert "Overdue" in short and "Child.experian" in short
+            command(skill, "checkpoint", folder, checkpoint, "--as-of", visit.date)
+            assert read_case(folder) == case, "Read-only operations changed the working record"
+            if previous is not None:
+                assert read_case(previous) == saved, "Working edits changed an earlier checkpoint"
+            saved = read_case(checkpoint)
+            expected = [*case.get("visits", []), dict(date=visit.date, through=len(case["history"]))]
+            assert saved == dict(case, visits=expected), "Checkpoint changed the source record"
+            rows = verify_progress(checkpoint, visit, case)
+            assert visit.date in dashboard and all(row["id"] in dashboard for row in rows)
+        (dashboards / (visit.date + ".md")).write_text(dashboard, encoding="utf-8")
+        visits.append(dict(date=visit.date, gap_days=gap, circumstance=visit.circumstance,
+                           outcome=visit.outcome, checkpoint=checkpoint.name, events_added=len(visit.events),
+                           events=len(case["history"]), queues=Counter(r["queue"] for r in rows),
+                           timing=Counter(r["timing"] for r in rows)))
+        previous = checkpoint
+
+    assert case["date"] == visits[0]["date"] == START and visits[-1]["date"] == END
+    assert [v["gap_days"] for v in visits[1:] if not 14 <= v["gap_days"] <= 21] == [28]
+    submitted = Counter(e["id"] for e in case["history"] if e["state"] == "submitted")
+    assert all(submitted[key] == 1 for key in CHILD_FILES)
+    return dict(start=START, end=END, days=sum(v["gap_days"] for v in visits), visit_count=len(visits),
+                subjects=len(case["subjects"]), topics=len(case["answers"]), events=len(case["history"]),
+                visits=visits)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("release", type=Path, help="Absolute path to a reviewed secure-my-life.zip")
+    parser.add_argument("output", type=Path, help="New absolute directory outside Git for synthetic results")
+    args = parser.parse_args()
+    if not __debug__:
+        parser.error("Assertions must be enabled")
+    if not args.release.is_absolute() or not args.output.is_absolute() or args.output.is_symlink():
+        parser.error("Use absolute paths and a new output directory")
+    output = args.output.resolve()
+    if output.exists() or any((p / ".git").exists() for p in output.parents):
+        parser.error("Choose an unused output directory outside Git")
+    with tempfile.TemporaryDirectory() as temporary:
+        skill = unpack(args.release, Path(temporary).resolve())
+        output.mkdir(mode=0o700)
+        report = replay(skill, output)
+    (output / "summary.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({k: v for k, v in report.items() if k != "visits"}))
+
+
+if __name__ == "__main__":
+    main()

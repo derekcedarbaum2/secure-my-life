@@ -8,10 +8,10 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 ROOT = Path(__file__).resolve().parent
 SKILL = ROOT / "skills" / "secure-my-life"
 OUTPUT = ROOT / "downloads" / "secure-my-life.zip"
-GUIDES = ("accounts batches continuity credit devices finance home-network incidents interview "
+GUIDES = ("accounts batches check-ins continuity credit devices finance github home-network incidents interview "
           "patching privacy property-business questions records recovery").split()
 FILES = ["SKILL.md", "scripts/review.py", "assets/request-templates.md", "assets/tracker.xlsx"]
-BLANK_TRACKER = "776aeae6781b96e4c3870468cd9de46a616920993a7dcd1098a9db50ce709733"
+BLANK_TRACKER = "3bbb4d141cfeacaf7e17a11ba34a57a7107fd07a2c9e00d8d1326a8ce5d3c757"
 FILES += ["references/" + name + ".md" for name in GUIDES]
 
 
@@ -27,7 +27,7 @@ def build():
         data = p.read_bytes()
         if rel == "assets/tracker.xlsx":
             if hashlib.sha256(data).hexdigest() != BLANK_TRACKER:
-                raise ValueError("Unreviewed tracker. Use only the original blank template.")
+                raise ValueError("Unreviewed tracker. Use only the reviewed blank template.")
             material[SKILL.name + "/" + rel] = data
             continue
         if len(data) < 100 or b"\0" in data:
