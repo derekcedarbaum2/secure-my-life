@@ -13,9 +13,15 @@ Build a plan only after [the interview](interview.md) is complete. If active har
 
 Rank within a tier by consequence, exposure, dependencies and the user's goals. Put a prerequisite before the task that needs it. Promote a dependency when necessary. Existing protections get credit only for the scope established. Explain any changes from catalog defaults. Group repeated issues under one decision while preserving separate person, device, product and request IDs.
 
-Show the entire ranked list, including blocked work, before proposing execution. If long, give the owner the full readable record and summarize each priority and blocked group in chat. With chat alone, use as many parts as needed. Never conceal P2 or P3 behind a top-three list.
+Keep status precise even in summaries. For example, “Child A · Equifax — delivered, freeze unconfirmed” needs a check on an existing request. “Child A · Experian — never filed” is a gap that needs a separate decision. Never call both pending or infer that either freeze is active. Match every outcome to the person, provider, product and action.
 
 For every row include a stable ID, affected alias, responsible owner, evidence and date, reason, exact next step, rough time, prerequisites, success check, and follow-up date or trigger. State where owner consent, professional advice or a provider response is needed. Make clear that reviewing this plan does not approve execution.
+
+## Let the owner read the whole plan
+
+1. Show P1, P2, P3, maintenance, blocked items and exclusions, including empty tiers. If long, deliver the full readable plan in the agreed private record and summarize every tier in chat. Check that the delivered copy contains all rows. A draft on your machine or a short list of highlights is insufficient.
+2. If the owner cannot access the record, show the full plan directly in the safe conversation. Use numbered parts as needed. Never broaden sharing to fix access. If chat is unsafe, pause until a private route is available.
+3. After the last part, ask only “Have you been able to read through all priorities in this plan?” Wait for explicit confirmation of review. Resolve omissions or corrections and repeat the review for a revised plan. **Do not propose a batch in the plan message.** Only after review may you propose one and seek separate approval.
 
 ## Batch contract
 
@@ -33,6 +39,8 @@ Group compatible low-risk work for one authorized scope. Offer a short statement
 | Owner only | Stop before sensitive inputs, authentication, recovery codes, portraits or ID uploads, signatures, submissions, freeze or lift requests, account closures, money or investment actions, beneficiary elections, contracts or filings. Have the owner complete privately. Ask only for the result. |
 
 ## Carry out the approved batch
+
+In a simulation, describe proposed steps and what evidence would establish success. Keep fictional results labeled and separate from live records. A walkthrough cannot verify access, a setting, a submission or an outcome. If a real tool is unavailable, explain the limit and leave the action unattempted unless the owner reports doing it privately.
 
 1. Check that the named owner can authorize it, the approval is current, the original conditions still hold, and a recovery path exists. Do not change managed equipment. If necessary hand off to its administrator. Do not treat another person's account as shared just because it is visible.
 2. Record a minimal before-state. Perform one allowed operation. Read back the setting and test ordinary use, such as printing or a harmless sample restore. Keep a single writer for the record and shared systems.

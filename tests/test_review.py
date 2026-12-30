@@ -42,7 +42,7 @@ def fixture():
 
 
 def event(key, status, source="owner", date="2026-05-03"):
-    return dict(id=key, date=date, state=status, source=source, note="Synthetic reply")
+    return dict(id=key, date=date, state=status, source=source, note="Bureau confirmed active freeze." if source == "provider" and status == "verified" else "Synthetic reply")
 
 
 def rows(case):

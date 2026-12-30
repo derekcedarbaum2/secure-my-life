@@ -4,6 +4,8 @@ import argparse
 import csv
 import datetime as dt
 import json
+import unicodedata
+from graphlib import TopologicalSorter, CycleError
 import re
 import sys
 from pathlib import Path
@@ -146,6 +148,104 @@ def questions(data):
     return result
 
 
+def normalize(note):
+    text = unicodedata.normalize("NFKC", note).casefold().replace("’", "'")
+    return " ".join(re.findall(r"[\w]+", text.replace("'", "")))
+
+
+NONANSWERS = {normalize(s) for s in EMPTY} | {
+    "i do not know", "im not sure", "i am not sure", "not sure yet", "not known",
+    "unclear", "not checked", "not checked yet", "no idea", "skip this", "pass",
+    "dont know", "havent checked", "i havent checked", "no answer", "not answered",
+    "im not sure yet", "i am not sure yet", "i dont know yet", "dont know yet",
+    "i do not know yet", "im unsure", "i am unsure", "skip for now", "skip it", "skip please"
+}
+
+
+BUREAUS = {"equifax", "experian", "transunion"}
+REQUEST_STATES = {"submitted", "delivered", "waiting"}
+CLOSED = {"reported": "Reported", "verified": "Verified", "na": "Excluded", "declined": "Declined"}
+ID_PATTERN = r"[A-Za-z][A-Za-z0-9_-]{0,23}\.[A-Za-z][A-Za-z0-9_-]{0,23}"
+
+
+def confirmed_freeze(event):
+    """Require the exact subject and product, or a narrow legacy confirmation."""
+    key = event["id"]
+    if event["note"].strip() == "Freeze active for " + key:
+        return True
+    # Earlier records used short natural-language attestations. Match the entire
+    # sentence so a different bureau, subject, negation or caveat cannot slip in.
+    subject, bureau = key.split(".")
+    mentioned = BUREAUS.intersection(normalize(event["note"]).split())
+    if mentioned - {bureau}:
+        return False
+    provider = r"(?:bureau|(?:(?:the|matching|official|simulated|fictional) )?provider|" + re.escape(bureau) + r")"
+    finding = r"(?:active freeze|(?:the )?freeze (?:is )?(?:active|in place|placed))"
+    person = r"(?: for (?:this person|" + re.escape(normalize(subject)) + r")(?: on this exact file)?)?"
+    statement = rf"(?:{provider} (?:confirmed|confirms) )?{finding}{person}(?: no further action required)?"
+    return bool(re.fullmatch(statement, normalize(event["note"])))
+
+
+def effective_event(event):
+    """Keep ambiguous verification open. The original history remains intact."""
+    if event["state"] != "verified":
+        return event
+    note = normalize(event["note"])
+    if event["id"].split(".")[1] in BUREAUS:
+        need(event["source"] == "provider", "A freeze requires a matching bureau confirmation.")
+        if not confirmed_freeze(event):
+            return dict(event, state="unverified")
+    elif re.search(r"\b(receipt|acknowledg\w*|submission only|delivery only|pending|failed|"
+                   r"unsuccessful|timed out|not verified|couldnt confirm|no confirmation|did not work|didnt work|not working|not successful|did not pass|didnt pass|not confirmed)\b", note):
+        return dict(event, state="unverified")
+    return event
+
+
+def prerequisites(text):
+    """Bare IDs form a complete list. In prose only [subject.topic] is special."""
+    if re.fullmatch(rf"{ID_PATTERN}(?:\s*,\s*{ID_PATTERN})*", text.strip()):
+        return [k.strip() for k in text.split(",")]
+    deps = re.findall(rf"\[({ID_PATTERN})\]", text)
+    need(text.count("[") == text.count("]") == len(deps),
+         "Use bracketed prerequisite IDs inside text, for example [A.email].")
+    return deps
+
+
+def sort_plan(rows, defaults, changes, observations):
+    """Check dependencies, reopen affected rows, then promote needed prerequisites."""
+    index = {row["id"]: row for row in rows}
+    graph = {}
+    for key, row in index.items():
+        deps = prerequisites(row["requires"])
+        need(all(d in index for d in deps), "Unknown prerequisite. Check the subject and topic IDs.")
+        need(all(index[d]["priority"] not in {"Declined", "Excluded"} for d in deps),
+             "Resolve declined or excluded prerequisites before planning dependent work.")
+        graph[key] = deps
+    try:
+        ordered = list(TopologicalSorter(graph).static_order())
+    except CycleError:
+        raise ValueError("Circular prerequisites. Resolve the dependency loop before planning.") from None
+    for key in ordered:
+        row = index[key]
+        # Reconfirming a prerequisite cannot revive another item's old proof.
+        affected = [d for d in graph[key] if index[d]["priority"] in PRIORITIES or
+                    (d in changes and changes[d] > observations[key])]
+        if affected and row["state"] in {"verified", "reported"}:
+            row.update(priority=defaults[key], state="reopened",
+                       action="Check prerequisites, then verify this result again. See " + ", ".join(affected) + ".")
+            updates = [changes[d] for d in affected if d in changes]
+            if updates:
+                changes[key] = max(updates + [observations[key]])
+    for key in reversed(ordered):
+        if index[key]["priority"] in PRIORITIES:
+            for dep in graph[key]:
+                if index[dep]["priority"] in PRIORITIES:
+                    index[dep]["priority"] = min(index[dep]["priority"], index[key]["priority"])
+    # Stable sorting preserves the topological order of work in each tier.
+    tiers = PRIORITIES + ["Reported", "Verified", "Declined", "Excluded"]
+    return sorted((index[k] for k in ordered), key=lambda row: tiers.index(row["priority"]))
+
+
 def review(data):
     missing = inventory(data)
     qs = questions(data)
@@ -157,7 +257,14 @@ def review(data):
         need(isinstance(answer, list) and len(answer) == 2 and answer[0] in
              ("reported", "gap", "na", "unverified"), "Check answer state and note.")
         safe_text(answer[1])
-        need(len(answer[1].strip()) >= 4, "Give a reason or precise observation.")
+        note = normalize(answer[1])
+        need(len(note) >= 3 and note not in NONANSWERS, "Give a concrete answer or leave this question open.")
+        if qid == "home.scope":
+            need(answer[0] == "reported" and not re.search(
+                r"\b(?:(?:authority|consent|permission) (?:is |was |remains )?"
+                r"(?:withdrawn|revoked|unresolved|unclear|unknown|pending)|"
+                r"(?:withdrew|revoked|rescinded|withheld) (?:their |my |the )?(?:authority|consent|permission))\b",
+                note), "Confirm scope and authority or narrow the inventory.")
         if qid in ("home.scope", "home.goals"):
             need(answer[0] != "na", "Household goals and authority must be established.")
         if answer[0] == "na":
@@ -179,24 +286,46 @@ def review(data):
         if event["state"] == "verified":
             need(event["source"] in {"observation", "provider", "test"},
                  "Owner reports and agent attempts cannot verify an outcome.")
-            if key.split(".")[1] in {"equifax", "experian", "transunion"}:
-                need(event["source"] == "provider", "A freeze requires a matching bureau confirmation.")
-        latest[key] = event
+        latest[key] = effective_event(event)
+    if "home.scope" in latest:
+        scope = latest["home.scope"]
+        need(scope["state"] == "reported" and scope["source"] == "owner"
+             and normalize(scope["note"]) == "scope reconfirmed",
+             "Scope changed. Review authority and record a fresh owner confirmation.")
     return qs, missing, latest
 
 
 def plan(data):
     qs, missing, latest = review(data)
     need(not missing, "Intake incomplete. Run pending and resolve every open topic.")
-    rows = []
+    rows, defaults = [], {}
+    outstanding, uncertain = set(), set()
+    changes, observations = {}, {}
+    intake = (dt.date.fromisoformat(data["date"]), -1)
+    for i, event in enumerate(data["history"]):
+        key = event["id"]
+        stage = effective_event(event)["state"]
+        stamp = (dt.date.fromisoformat(event["date"]), i)
+        observations[key] = max(intake, stamp)
+        if stage in REQUEST_STATES:
+            outstanding.add(key)
+        if stage == "failed":
+            uncertain.add(key)
+        if stage == "verified":
+            outstanding.discard(key)
+            uncertain.discard(key)
+        if stage not in {"verified", "reported"} or key in changes:
+            changes[key] = stamp
     for key, (topic, rank, action) in qs.items():
         sub = data["subjects"].get(key.split(".")[0])
         state, note = data["answers"][key]
         evidence = data["date"] + " · intake · " + note
-        if key in latest:
+        if observations.setdefault(key, intake) > intake:
             ev = latest[key]
             state = ev["state"]
             evidence = ev["date"] + " · " + ev["source"] + " · " + ev["note"]
+        if (key in outstanding or key in uncertain) and state == "reported":
+            state = "unverified"
         custom = data["work"].get(key, {})
         need(isinstance(custom, dict) and set(custom) <= {"priority", "owner", "action", "proof", "requires", "effort", "review"},
              "Check work overrides.")
@@ -208,14 +337,10 @@ def plan(data):
         if sub and sub["access"] in {"plan-only", "managed"}:
             owner = "owner only" if sub["access"] == "plan-only" else "administrator only"
             need("owner" not in custom or custom["owner"] == owner, "Do not override restricted ownership.")
-        if state in ("reported", "verified", "na", "declined"):
-            rank = {"reported": "Reported", "verified": "Verified", "na": "Excluded",
-                    "declined": "Declined"}[state]
+        defaults[key] = rank
+        if state in CLOSED:
+            rank = CLOSED[state]
             action = "Revisit if circumstances change."
-        elif state in ("submitted", "delivered", "waiting"):
-            action = "Check the existing request before any repeat submission."
-        elif state == "unverified":
-            action = "Confirm the current status first. " + action
         row = dict(id=key, priority=rank, subject=sub["label"] if sub else "Household",
                    owner=owner, topic=topic, state=state, evidence=evidence,
                    action=action, proof="Record dated evidence for this exact check.",
@@ -223,11 +348,18 @@ def plan(data):
                    review="When circumstances change")
         if rank in PRIORITIES:
             row.update({k: v for k, v in custom.items() if k != "priority"})
-        elif "review" in custom:
-            row["review"] = custom["review"]
+        else:
+            row.update({k: custom[k] for k in ("requires", "review") if k in custom})
+        # A transition in the ledger supersedes cached instructions, even on resume.
+        if key in outstanding and rank in PRIORITIES:
+            row["action"] = "Check the existing request with the provider. Do not send a duplicate."
+        elif key in uncertain and rank in PRIORITIES:
+            row["action"] = "Check the outcome of the previous attempt before retrying. Do not repeat it automatically."
+        elif state == "unverified":
+            check = action if key not in data["extra"] else "Review evidence for this exact item before acting."
+            row["action"] = "Confirm the current status first. " + check
         rows.append(row)
-    order = PRIORITIES + ["Reported", "Verified", "Declined", "Excluded"]
-    return sorted(rows, key=lambda r: order.index(r["priority"]))
+    return sort_plan(rows, defaults, changes, observations)
 
 
 def print_plan(data):
@@ -267,7 +399,7 @@ def export(data, folder):
         "Plan": (FIELDS, rows),
         "Inventory": ("id kind label owner access state".split(),
                       [dict(id=k, **v) for k, v in data["subjects"].items()]),
-        "History": ("id date state source note".split(), data["history"]),
+        "History": ("id date state source note".split(), [effective_event(e) for e in data["history"]]),
         "Answers": (["id", "state", "note"], [dict(id=k, state=v[0], note=v[1])
                     for k, v in data["answers"].items()])
     }

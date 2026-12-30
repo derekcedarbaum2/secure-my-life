@@ -34,7 +34,7 @@ The interview adapts to individuals, partners, children, teens, caregivers, rela
 
 ## What you get
 
-The assistant asks about every applicable topic. A skipped answer pauses the review. “I checked but found no confirmation” counts as an answer and leaves a follow-up open. After you confirm coverage, the assistant shows all priorities, including evidence, dependencies, who can act and how to tell whether a fix worked. A plan might include these fictional rows.
+The assistant asks for one fact at a time and uses anything you have already answered. Ask for a faster pace to get up to three short questions per turn. A skipped answer pauses the review. “I checked but found no confirmation” counts as an answer and leaves a follow-up open. After you confirm coverage, the assistant shows all priorities, including evidence, dependencies, who can act and how to tell whether a fix worked. A plan might include these fictional rows.
 
 | Priority | Finding | Next step | Proof |
 |---|---|---|---|
@@ -42,7 +42,7 @@ The assistant asks about every applicable topic. A skipped answer pauses the rev
 | Next | A child's freeze letter arrived but no decision is on file | Check the outstanding request with that bureau | Bureau confirms the child's freeze |
 | Later | A TV shares viewing data | Review its recognition settings and any connected player | Reopen privacy settings and test playback |
 
-[Approved batches](skills/secure-my-life/references/batches.md) let an assistant with suitable tools handle agreed checks, packet preparation and eligible routine changes. It pauses for private steps and unexpected results. You control sign-in, signatures, submissions, money movement and legal decisions. Guidance and record-keeping work without device control. There is no background agent, automatic enrollment, internet scanner or guarantee against loss.
+[Approved batches](skills/secure-my-life/references/batches.md) let an assistant with suitable tools handle agreed checks, packet preparation and eligible routine changes. The assistant waits until you have read the whole plan, then asks for approval of a specific batch. It pauses for private steps and unexpected results. You control sign-in, signatures, submissions, money movement and legal decisions. Guidance and record-keeping work without device control. There is no background agent, automatic enrollment, internet scanner or guarantee against loss.
 
 ## Privacy and limits
 
@@ -52,4 +52,4 @@ Keep household records outside the repository and skill folder. Never send passw
 
 ## Maintainers
 
-Run `python3 -B -m unittest discover -s tests -v` at the repository root. Build the upload package with `python3 -B package_skill.py`. The tests use synthetic inputs. For conversational checks, try [the evaluation scenarios](tests/scenarios.md) in fresh sessions without live accounts. Never attach real case files or unredacted screenshots to a bug report.
+Run `python3 -B -m unittest discover -s tests -v` at the repository root. After changing a packaged file, rebuild the upload package with `python3 -B package_skill.py` before running the tests. The tests use synthetic inputs. For conversational checks, try [the evaluation scenarios](tests/scenarios.md) in fresh sessions without live accounts. Never attach real case files or unredacted screenshots to a bug report.

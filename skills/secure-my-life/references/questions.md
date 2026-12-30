@@ -1,6 +1,8 @@
 # Interview catalog
 
-These are topic prompts for the interviewer. Split compound prompts into follow-ups and require every applicable part. Reuse volunteered answers. Read the matching guide to expand each topic. The last columns are starting points for the plan after intake. Tailor each action, urgency and completion test to the facts.
+Use these rows as an internal coverage checklist. Never read a compound row aloud or paste it into the interview. Follow the [interview pacing](interview.md) even when a helper prints an entire row. Reuse volunteered answers and ask for one missing fact at a time. Read the matching guide to expand each topic. The last columns are starting points for the plan after intake. Tailor each action, urgency and completion test to the facts.
+
+For example, start `home.goals` with “What worries you most?” In later turns ask what must keep working, then when downtime is acceptable, skipping details already supplied. Keep the topic open until every applicable part is answered. Track separate findings or additional questions under distinct [follow-up IDs](records.md). Checking one part without finding evidence leaves only that part unverified. Never use it to fill in missing facts or permissions.
 
 Match each kind in [the record](records.md) directly, plus these groups. A person is an adult, assisted adult, teen (16–17) or child (under 16). A grown person is an adult or assisted adult. A minor is a teen or child. CA means any California resident in scope. Devices include mobile and computer. Connected includes tv and iot. Money covers bank, investment and payment.
 
