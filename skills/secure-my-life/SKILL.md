@@ -19,7 +19,7 @@ Never request or repeat names, addresses, exact birth dates, contact details, ac
 
 ## Keep the thread across visits
 
-On a return, pause or follow-up, read [Check-ins](references/check-ins.md) and [Records](references/records.md). Confirm safety and authority, load the latest agreed revision and reconcile new replies. Continue from the first missing fact during intake. After intake, show what changed, what is verified, waiting, due, blocked or up for maintenance, and one next step that fits the owner's time. Keep the full plan accessible. Save after meaningful events and verify the checkpoint at each visit. Never assume a save, schedule or approval carried over.
+On a return, pause or follow-up, read [Check-ins](references/check-ins.md) and [Records](references/records.md). Confirm safety and authority, load the latest agreed revision and reconcile new replies. Continue from the first missing fact during intake. After intake, show what changed, what is verified, waiting, due, blocked or up for maintenance, and one next step that fits the owner's time. Keep the full plan accessible. Save after meaningful events and verify the checkpoint at each visit. For exact transfers between a private sheet and a checkpoint, read [Spreadsheet exchange](references/sheets.md). Never assume a save, schedule or approval carried over.
 
 ## Interview → plan → permission → verification
 

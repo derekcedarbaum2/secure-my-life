@@ -99,6 +99,8 @@ def inventory(data):
     day(data["date"])
     clean(data)
     subjects = data["subjects"]
+    need(len({normalize(key) for key in subjects}) == len(subjects),
+         "Use distinct IDs even after case folding and normalization.")
     people = {k for k, v in subjects.items() if v["kind"] in PEOPLE}
     missing = []
     if not any(subjects[p]["access"] == "self" for p in people):
@@ -186,6 +188,10 @@ def confirmed_freeze(event):
     # Earlier records used short natural-language attestations. Match the entire
     # sentence so a different bureau, subject, negation or caveat cannot slip in.
     subject, bureau = key.split(".")
+    # A named legacy confirmation must carry the exact alias, even after export.
+    match = re.search(r"\bfor\s+([^\s.,!?]+)", event["note"], re.I)
+    if match and match[1] != subject and not re.search(r"\bfor this person\b", event["note"], re.I):
+        return False
     mentioned = BUREAUS.intersection(normalize(event["note"]).split())
     if mentioned - {bureau}:
         return False

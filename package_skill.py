@@ -9,8 +9,8 @@ ROOT = Path(__file__).resolve().parent
 SKILL = ROOT / "skills" / "secure-my-life"
 OUTPUT = ROOT / "downloads" / "secure-my-life.zip"
 GUIDES = ("accounts batches check-ins continuity credit devices finance github home-network incidents interview "
-          "patching privacy property-business questions records recovery").split()
-FILES = ["SKILL.md", "scripts/review.py", "assets/request-templates.md", "assets/tracker.xlsx"]
+          "patching privacy property-business questions records recovery sheets").split()
+FILES = ["SKILL.md", "scripts/review.py", "scripts/sheet.py", "assets/request-templates.md", "assets/tracker.xlsx"]
 BLANK_TRACKER = "3bbb4d141cfeacaf7e17a11ba34a57a7107fd07a2c9e00d8d1326a8ce5d3c757"
 FILES += ["references/" + name + ".md" for name in GUIDES]
 

@@ -14,6 +14,12 @@ Get permission for this session's exact destination, reads and local copies. Ver
 
 Compare the latest remote revision (commit) with the last verified commit and any unsaved local changes before editing. Only a confirmed new repository may start empty. If another device advanced the branch, validate and restore that version first. If versions diverge, preserve both. Reconcile by stable ID, event and evidence with the owner outside Git. Preserve pending requests and append corrections. Never pick by timestamp alone, auto-merge, overwrite or force-push.
 
+## Check what the connection can see
+
+A connector scoped to selected repositories might not see a newly created private repository. A “not found” response can also mean missing access. Verify the exact owner and repository in the signed-in account before retrying. Do not create a duplicate, make it public or request access to all repositories. Use an already authorized client or let the owner choose whether to grant access to this repository alone.
+
+A client able to create repositories may be unable to list every account-wide app. Ask the owner to check installed apps, authorized GitHub Apps and authorized OAuth apps privately in account settings. Do not collect their app list. If they cannot establish access, keep real records local. For a temporary exercise, explain cleanup options before creating anything. Creation permission does not imply deletion permission.
+
 ## Save one checkpoint
 
 Run from the installed skill folder with the review date and private paths outside Git. Use a new output folder.
@@ -27,7 +33,7 @@ For unconfirmed intake use `pause` in place of `checkpoint`. The CSV will contai
 - `progress/case.json` holds the authoritative record, work and history.
 - `progress/Progress.csv` is a generated view. Regenerate it from JSON. Never edit it as a second record.
 
-Preview the change summary and author metadata, including the [commit email](https://docs.github.com/en/account-and-profile/concepts/email-addresses). Obtain explicit approval for this upload. Recheck access and the expected branch tip. Use an already authorized Git client or connector to save both files in one commit, such as `Update notes`, based on that exact revision. Never stage a directory. Preserve exact bytes including line endings. Avoid checkout filters, text conversion or scripts. If a tool can write only one file per commit, stop and offer a different authorized method. Push only that branch. Stop if it moved. Read back the remote commit, compare both files byte for byte and recheck privacy before reporting success. Keep the verified commit ID privately outside Git. On an uncertain result, check before retrying.
+Preview the change summary and author metadata, including the [commit email](https://docs.github.com/en/account-and-profile/concepts/email-addresses). Obtain explicit approval for this upload. Recheck access and the expected branch tip. Use an already authorized Git client or connector to save both files in one commit, such as `Update notes`, based on that exact revision. Never stage a directory. Preserve exact bytes including line endings. Avoid checkout filters, text conversion or scripts. If a tool can write only one file per commit, stop and offer a different authorized method. Push only that branch. Stop if it moved. Read back the remote commit, compare both files byte for byte and recheck privacy before reporting success. Keep the verified commit ID privately outside Git. On an uncertain result, check before retrying. Use the raw file bytes from the same commit. Compare both before restoring. For an owner-approved spreadsheet copy, [compare the reconstructed pair](sheets.md) against the same revision. A successful Git push does not prove the sheet was saved.
 
 ## Resume on another device
 

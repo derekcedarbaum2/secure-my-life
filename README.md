@@ -35,7 +35,7 @@ The assistant asks about new replies, then shows completed work, unanswered requ
 
 **Never add your records to this project.** Use aliases and keep proof documents, account identifiers and secrets elsewhere. A repo marked private can still expose information to authorized apps. If access or a save cannot be verified, keep the last good local version.
 
-See [return visits](skills/secure-my-life/references/check-ins.md) and [save and restore commands](skills/secure-my-life/references/records.md).
+See [return visits](skills/secure-my-life/references/check-ins.md), [save and restore commands](skills/secure-my-life/references/records.md) and [verified spreadsheet transfers](skills/secure-my-life/references/sheets.md). The optional transfer tool checks all nine tabs and rebuilds the original checkpoint pair. Your assistant handles the connection with your approval. Keep one primary record. A second copy needs its own permission and verification.
 
 ## What the interview catches
 
