@@ -122,6 +122,34 @@ class TrackerExchange(unittest.TestCase):
             with self.assertRaises(ValueError):
                 sheet.checked_cells(wrong)
 
+    def test_native_export_preserves_validations_and_text(self):
+        self.case["history"] *= 65
+        self.save()
+        result = self.cli("encode-native", self.saved)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        tabs = json.loads(result.stdout)
+        self.assertEqual(tabs["Review"][1][:3], [1, "2026-05-01", "true"])
+        self.assertEqual(tabs["Visits"][-1], ["2026-05-21", 130])
+        self.assertGreater(len(tabs["Review"]), 2)
+        for name, grid in tabs.items():
+            for r_idx, row in enumerate(grid):
+                for c_idx, val in enumerate(row):
+                    numeric = ((name == "Review" and (r_idx, c_idx) == (1, 0)) or
+                               (name in ("Totals", "Visits") and r_idx > 0 and c_idx == 1))
+                    self.assertIs(type(val), int if numeric else str)
+        self.restore(tabs)
+        self.compare_pairs()
+
+    def test_native_export_preserves_unasked_and_zero(self):
+        self.case = r.blank()
+        self.case["date"] = "2026-05-01"
+        self.save()
+        tabs = sheet.encode_native(self.saved)
+        self.assertEqual(tabs["Totals"][1], ["adult", -1])
+        self.assertEqual(tabs["Visits"][1], ["2026-05-21", 0])
+        self.restore(tabs)
+        self.compare_pairs()
+
     def test_do_not_export_stale_instructions_during_reopened_intake(self):
         self.case["confirmed"] = False
         with self.assertRaises(ValueError):

@@ -14,14 +14,18 @@ Use for a new synchronized tracker or moving a verified pair between private loc
 2. Run the offline [table converter](../scripts/sheet.py) privately. Its JSON output is sensitive. Keep it out of terminal logs and project files. The converter makes no network requests.
 
 ```sh
-python3 scripts/sheet.py encode /absolute/private/checkpoint
+python3 scripts/sheet.py encode-native /absolute/private/checkpoint
 ```
 
 3. Pass the resulting map of tab names to row arrays to the authorized spreadsheet tool. Inspect existing validations and table metadata. Excel conversion can leave a ten-row table with an untyped status column. Extend each table and its filters through every new row. Preserve styles and existing values. In Google Sheets use the existing table ID, extend its range and reapply finite dropdown choices to typed columns when necessary. Never insert a second overlapping table. Count the header in table bounds.
-4. Write only the intended cells in one coherent update, as literal strings including dates and status. Use explicit string values or raw text, with no formula evaluation. Keep aliases as aliases. Never resolve them to contacts. Do not remove safeguards, run scripts from cells, or copy any files with macros. Preserve row order and avoid an in-place sort. Use filter views instead.
-5. Review E2 is the handoff. E3 onward stores a visible checksum and field order so the original files can be reconstructed. Keep that text intact. Plan actions include the current queue and timing. A previously verified item can now require maintenance. Use the last Visits date as the snapshot date. The Review date remains the original intake date.
+4. Check the rendered header on each tab. Google Sheets can import a table with white labels on a white background. If contrast is lost, set both the header fill and the text color explicitly across row 1 of each table. A light blue fill (`#DDEAF5`) with bold navy text (`#1D476C`) works. Extend wrapping to new rows and auto-fit row heights after writing.
+5. Preserve the JSON types from `encode-native`. Write Review A2, Totals B2 onward and Visits B2 onward as whole numbers with format `0`. A text “0” can trigger a validation warning. Use literal strings for everything else, including dates and confirmation. Use raw mode or explicit `numberValue` and `stringValue` with no formula evaluation. The older `encode` command remains available for text-only exports.
+6. Write only the intended cells in one coherent update. Keep aliases as aliases. Never resolve them to contacts. Do not remove safeguards, run scripts from cells, or copy files with macros. Preserve row order and use filter views.
+7. Review E2 is the handoff. E3 onward stores a visible checksum and field order so the original files can be reconstructed. Keep that text intact. Plan actions include the current queue and timing. A previously verified item can now require maintenance. Use the last Visits date as the snapshot date. The Review date remains the original intake date.
 
 ## Read back and resume
+
+Verify that all nine headers are readable and no valid counts have warning markers. Inspect actual cell types and dropdown choices even if the values look right. Fix display issues without altering history or disabling validation.
 
 Read all nine used rectangles, including any extra data, hidden rows, the end of Review column E and the full history. Check cell types and use formula-preserving reads. Reject formulas even if their displayed results look correct. Preserve zeroes, accents, whitespace and the order of rows. Dates must be ISO text. Only the version, counts and event offsets may be whole numbers. Stop on unexplained coercion, duplicates, irregular gaps or extra columns. Preserve manual edits outside the generated copy for owner review.
 

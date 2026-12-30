@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exchange a checked local checkpoint and nine literal-text tables. No network."""
+"""Exchange a checked local checkpoint and nine formula-free tables. No network."""
 import hashlib
 from itertools import groupby
 import json
@@ -22,6 +22,7 @@ HEADERS = {
 }
 OBJECT_TABS = (("Inventory", "subjects"), ("Work", "work"))
 LIST_TABS = (("Extra", "extra"), ("Answers", "answers"))
+INTEGER_COLUMNS = {"Review": 0, "Totals": 1, "Visits": 1}
 
 
 def objects(data):
@@ -57,7 +58,7 @@ def checked_cells(tabs):
             need(isinstance(row, list), "Expected a row of text cells.")
             row = row.copy()
             # Native spreadsheet imports may keep version, counts and offsets numeric.
-            column = {"Review": 0, "Totals": 1, "Visits": 1}.get(name)
+            column = INTEGER_COLUMNS.get(name)
             if column is not None and len(row) > column and type(row[column]) is int:
                 row[column] = str(row[column])
             need(all(isinstance(v, str) for v in row), "Use literal text cells.")
@@ -140,6 +141,16 @@ def encode(folder):
     return tabs
 
 
+def encode_native(folder):
+    """Respect spreadsheet number validation without parsing dates, labels or flags."""
+    tabs = encode(folder)
+    for name, column in INTEGER_COLUMNS.items():
+        for row in tabs[name][1:]:
+            if row[column] != "":
+                row[column] = int(row[column])
+    return tabs
+
+
 def restore_order(data, note):
     records = objects(data)
     for run in note.rsplit(" · order ", 1)[-1].split(","):
@@ -179,17 +190,18 @@ def decode(folder, output):
 
 
 def main(args):
-    if len(args) == 2 and args[0] == "encode":
-        print(json.dumps(encode(args[1]), ensure_ascii=True))
+    if len(args) == 2 and args[0] in ("encode", "encode-native"):
+        convert = encode_native if args[0] == "encode-native" else encode
+        print(json.dumps(convert(args[1]), ensure_ascii=True))
     elif len(args) == 3 and args[0] == "decode":
         decode(args[1], args[2])
         print("Saved a new checkpoint without adding a visit.")
     else:
-        sys.exit("Use encode CHECKPOINT or decode FOLDER_WITH_TABS_JSON NEW_CHECKPOINT.")
+        sys.exit("Use encode-native CHECKPOINT, encode CHECKPOINT or decode FOLDER_WITH_TABS_JSON NEW_CHECKPOINT.")
 
 
 if __name__ == "__main__":
     try:
         main(sys.argv[1:])
     except (OSError, ValueError, LookupError, TypeError, AttributeError, RuntimeError, OverflowError):
-        sys.exit("Cannot convert. Check private paths, the complete saved pair or all nine raw text tables.")
+        sys.exit("Cannot convert. Check private paths, the complete saved pair or all nine raw tables.")
