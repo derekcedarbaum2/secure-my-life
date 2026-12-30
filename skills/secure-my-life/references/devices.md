@@ -1,0 +1,27 @@
+# Phones, tablets and computers
+
+During intake, ask one question at a time. **“Which device would be hardest to lose tonight, and what would you lose access to?”** If that phone holds both email and the only sign-in prompt, prioritize an independent way back in. Keep the working session open. Finish the full intake before fixes.
+
+For each device, use an alias, platform and ownership type. Ask who can unlock it, who manages it and whether a change could put anyone at risk. If monitoring is possible, follow the [safety guidance](incidents.md) first. Let each adult review their own profile. Refer managed settings and administrator changes to the responsible administrator.
+
+## Follow the platform in use
+
+Check automatic screen lock, sensitive notifications on the locked screen, enrolled unlock methods, [updates](patching.md) and last successful backup. Test lock and unlock privately. Keep recovery keys, locations and account screens private.
+
+| Device | Check with the owner |
+| --- | --- |
+| iPhone or iPad | Verify Find My from another trusted device if safe. On supported **iPhones**, review [Stolen Device Protection](https://support.apple.com/en-us/120340) and explain possible biometric requirements and delays. Check [what iCloud backs up](https://support.apple.com/en-us/108770) separately from synced photos and messages. |
+| Android phone or tablet | Verify the correct owner profile in [Find Hub](https://support.google.com/android/answer/3265955?hl=en) and a sign-in route independent of the phone. Review [theft locks and Identity Check](https://support.google.com/android/answer/15146908?hl=en) where offered. Check [critical app backup coverage](https://support.google.com/android/answer/2819582?hl=en) individually. |
+| Windows | Check Device Encryption or BitLocker for each data drive. Confirm the owner can privately locate the [matching recovery key](https://support.microsoft.com/en-us/windows/security/encryption/find-your-bitlocker-recovery-key) from elsewhere. Check Windows Security for unresolved alerts. |
+| Mac | Check [FileVault](https://support.apple.com/guide/mac-help/protect-data-on-your-mac-with-filevault-mh11785/mac) even on hardware with built-in encryption. Verify the recovery route and access to the separate [encrypted Time Machine backup password](https://support.apple.com/guide/mac-help/about-the-time-machine-backup-password-mh35720/mac). |
+| Linux | Identify distribution and release. Use its disk utility to check which system, home and external volumes are encrypted and how the owner can unlock them. [Ubuntu example](https://documentation.ubuntu.com/security/security-features/storage/encryption-full-disk/). Treat any disk conversion as a separate migration. |
+
+## Shared devices and apps
+
+Ask **“Which apps or browser profiles can see private messages, money or work?”** Check separate OS sign-ins where available. Browser profiles alone offer little protection from another person using the same unlocked login.
+
+Review installed apps, [permissions](https://support.google.com/android/answer/9431959?hl=en), browser site grants and [extensions](https://support.google.com/chrome/answer/2664769?hl=en) per profile. Prioritize all-site access, accessibility, screen recording, remote control, microphone, photos and precise location. Identify the publisher and current need.
+
+After intake, group agreed low-risk changes into an approved batch. Reduce one grant or disable one extension at a time, then test its normal task. Stop on failure. Restore only a known necessary permission within the agreed rollback plan. Investigate unfamiliar controls before changing them.
+
+Test a harmless backup sample in a separate location. Record exactly what opened and what remains untested. Never trigger a wipe, lockout or remote alarm as a drill.

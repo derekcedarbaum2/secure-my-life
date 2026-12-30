@@ -1,0 +1,51 @@
+# Interview catalog
+
+These are topic prompts for the interviewer. Split compound prompts into follow-ups and require every applicable part. Reuse volunteered answers. Read the matching guide to expand each topic. The last columns are starting points for the plan after intake. Tailor each action, urgency and completion test to the facts.
+
+Match each kind in [the record](records.md) directly, plus these groups. A person is an adult, assisted adult, teen (16–17) or child (under 16). A grown person is an adult or assisted adult. A minor is a teen or child. CA means any California resident in scope. Devices include mobile and computer. Connected includes tv and iot. Money covers bank, investment and payment.
+
+| Applies to | Key | Required topic | Priority | Suggested check and proof |
+|---|---|---|---|---|
+| home | goals | What matters most, what must keep working and when is downtime acceptable? | P1 | Agree on a safe window and fallback. |
+| home | scope | Who is covered, in which states, who can act and who needs another session? | P1 | Confirm roles and authority before acting. |
+| home | access | What single loss could interrupt email, phone, money or care? | P1 | Trace and test an independent way back in. |
+| home | callback | How would everyone verify an urgent request for money in a familiar voice? | P1 | Rehearse an independent callback. |
+| home | backup | What files or photos are irreplaceable, backed up independently and tested? | P1 | Open a harmless sample restored to a different folder. |
+| home | exposure | Which files, photos, developer secrets or records can other people, apps or AI access? | P2 | Check sharing and grants with a harmless sample. |
+| home | dependents | Who can care for dependents tonight and long term? What authority exists? | P1 | Verify backup care and raise guardianship questions with counsel. |
+| home | insurance | Which health, life, disability, property, auto and liability policies or gaps apply? | P2 | Review coverage gaps with a licensed professional. |
+| person | email | Which accounts reset other logins? Can the owner get in after losing the phone? | P1 | Test independent recovery while keeping a working session. |
+| person | vault | How are unique passwords, breach alerts, passkeys and backup factors managed? | P1 | Check high-impact sign-ins and test a second method privately. |
+| person | carrier | Who manages each line and what SIM and number transfer protections apply? | P1 | Verify safeguards with the carrier on each line. |
+| person | equifax | What evidence of an Equifax freeze or lift exists for this person? | P2 | Verify Equifax status and obtain confirmation. |
+| person | experian | What evidence of an Experian freeze or lift exists for this person? | P2 | Verify Experian status and obtain confirmation. |
+| person | transunion | What evidence of a TransUnion freeze or lift exists for this person? | P2 | Verify TransUnion status and obtain confirmation. |
+| person | reports | Any identity misuse, report errors, upcoming applications, specialty files or screening issues? | P2 | Review relevant reports and plan disputes or temporary lifts. |
+| person | tax | Which tax or benefit portals and tax identity safeguards apply? | P2 | Check portal recovery and IRS IP PIN eligibility or retrieval. |
+| person | privacy | Which broker listings, search results, prescreen offers, public records, direct marketing and requests remain? | P3 | Match each request to its source and verify separately. |
+| CA | drop | What is this resident's California DROP status and what outcomes were reported? | P3 | Verify authority and review submission and broker results separately. |
+| person | apps | Which social, messaging, gaming, health or school services expose messages, location or purchases? | P2 | Check sessions, visibility and recovery per profile. |
+| minor | school | Who controls school accounts, photos, purchases, location and pickup access? | P2 | Verify guardian roles and actual visibility with the responsible party. |
+| assisted | support | What help does the adult want? Who has authority and who oversees it? | P1 | Confirm permission and each provider's delegation process. |
+| grown | incapacity | Who can manage bills and health decisions if needed? What documents and backups exist? | P2 | Check financial authority and care directives separately with qualified help. |
+| grown | estate | What arrangements exist for wills, trusts, estate representatives, digital legacy and access to instructions? | P2 | Rehearse finding instructions and prepare questions for counsel. |
+| email | mailbox | What protects sign-in, forwarding, filters, delegates, app passwords, devices and connected apps? | P1 | Review recovery, rules, sessions and grants on the actual mailbox. |
+| domain | registrar | Who controls renewal, transfers and DNS? Does recovery depend on this domain? | P1 | Check protection and independent recovery without editing DNS. |
+| service | control | Who controls this service and which permissions, linked devices and recovery paths remain? | P2 | Check authorized access and recovery on this profile. |
+| device | lock | Who manages and unlocks this device? What theft, lock and encryption protections work? | P1 | Verify device safeguards and a private recovery route. |
+| device | patch | What platform, support channel, version, app sources and pending updates apply? | P1 | Compare supported releases and verify running build and normal use after updates. |
+| device | software | Which installed and offloaded apps, browsers, profiles, extensions, remote tools and permissions remain? | P2 | Review grants and retained accounts and test everyday use. |
+| device | restore | What does its backup include and how would the owner recover after a wipe? | P1 | Verify coverage, key access and a separate restore test. |
+| network | router | Who manages router, modem and mesh? What are the firmware, guest, Wi-Fi and remote administration settings? | P1 | Verify support and management, then test connectivity and essential services. |
+| connected | iot | Which accounts, apps, firmware, guests, microphones, recording settings and fallbacks apply? | P2 | Check access and support. Verify controls and alerts after changes. |
+| tv | viewing | Who can purchase, cast, use voice or collect viewing data on this screen or player? | P3 | Check TV and external player separately. Test playback and casting. |
+| money | signIn | Which owners, delegates, sign-in methods, trusted devices and recovery routes apply? | P1 | Verify access and independent recovery per product. |
+| money | transfers | What payment destinations, alerts, limits, integrations and recurring obligations exist? | P1 | Check destinations and alert delivery without moving money. |
+| investment | investing | What protects trades, transfers, loans and distributions? Which trusted contacts and beneficiaries have been reviewed? | P1 | Verify restrictions, exceptions, trusted contact and designation status. |
+| bank | banking | Which card, check, withdrawal and new-payee controls apply and what must keep clearing? | P2 | Verify controls and recurring payments privately. |
+| payment | wallet | Which funding sources, recipients, visibility and purchase controls apply? | P2 | Verify app access, visibility and the reporting route. |
+| insurance | coverage | Who is covered, who can claim, and when were payments, exclusions and beneficiaries reviewed? | P2 | Check current policy records and arrange appropriate review. |
+| property | records | What jurisdiction, role, notices, payment route, records and upcoming transactions apply? | P2 | Check local records or rental arrangements and verify how notices reach the owner. |
+| business | filings | What structure, operating status, registrations, public exposure, renewals and tax obligations apply? | P2 | Check agency records, deadlines and safe contact routes. |
+| business | control | Who can change admin access, payroll, payouts, vendor details or customer records? Who is the backup? | P1 | Verify delegated access, callback procedure and backup administration. |
+| business | duties | Which contract, license, employment, privacy, retention, insurance and incident duties apply? | P2 | Review relevant authorities and advice and set the next review date. |
