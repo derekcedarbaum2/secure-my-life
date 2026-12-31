@@ -2,11 +2,11 @@
 
 *Your AI personal risk officer*
 
-I built Secure My Life to protect my family's accounts, finances and personal information in the era of ablated AI.
+I built Secure My Life to make my family a harder target for fraud and identity theft.
 
-By ablated AI, I mean models with [safeguards removed](https://internationalaisafetyreport.org/publication/2026-report-executive-summary). I expect sophisticated attackers to use them to target more people at once. Less sophisticated attackers will be able to pull off scams that once required technical expertise.
+In 2027, I expect skilled attackers to use ablated AI models (those with [safeguards removed](https://internationalaisafetyreport.org/publication/2026-report-executive-summary)) to target far more people with personalized scams. Even someone with little technical experience could [fake a call from your kid asking for money](https://www.ic3.gov/psa/2024/psa241203).
 
-This skill helps US households decide what to secure first and limit the damage if someone gets in.
+This skill helps US households decide what to secure first and how to limit the damage if someone gets in.
 
 > For suspected fraud, unwanted monitoring or a stolen device, start with the [immediate safety guide](skills/secure-my-life/references/incidents.md).
 
@@ -127,13 +127,13 @@ The optional [offline helper](skills/secure-my-life/scripts/review.py) uses Pyth
 
 ## Why I built this
 
-Going into 2027, I wanted to know how much damage someone could do with information about my family that's already public or has leaked in a breach.
+If someone got hold of a password I used on some random app eight years ago, would it still work at my bank?
 
-If a password leaked from some random app I used eight years ago, would it still work at my bank? If someone [used AI to imitate one of my kids](https://www.ic3.gov/psa/2024/psa241203) and called asking for money, how would I verify who was calling?
+I can't patch my bank's software. I can give each account a unique password, check which apps still have access and set withdrawal alerts.
 
-I can't patch my bank's software. I can make sure every account has a unique password, check which apps still have access and set alerts for withdrawals. For my kids, I track each credit freeze request until the bureau confirms it went through.
+Mailing a letter to freeze my kid's credit and getting the bureau to confirm the freeze are two different things. With three kids and three credit bureaus, that's nine separate confirmations.
 
-Wealthy families can hire a personal risk officer to keep track of all of this. I wanted a way for anyone to work through it with an AI assistant and pick up where they left off a few weeks later.
+Wealthy families can hire a personal risk officer to manage all this. I wanted anyone to be able to come back weeks later and ask their AI assistant, "Who am I still waiting on?"
 
 [See how five firms handle these risks](docs/service-comparison.md) and when to bring in a professional. The skill can't guarantee protection against loss. Check current official instructions before acting and consult qualified professionals for legal, tax, financial or security advice.
 
