@@ -2,7 +2,11 @@
 
 *Your AI personal risk officer*
 
-If you lost your phone tonight, could you still get into your email and bank account? Secure My Life is a skill for US households. Install it in your AI assistant and you'll get a plan that shows what to fix first and who still owes you a reply.
+I built Secure My Life because I'm worried about what criminals can do when they combine years of leaked personal data with powerful AI models stripped of their safeguards.
+
+If a password leaked from some random app you used eight years ago, would it still work at your bank?
+
+This skill helps US households find those risks and prioritize fixes that limit the damage if someone gets in.
 
 > For suspected fraud, unwanted monitoring or a stolen device, start with the [immediate safety guide](skills/secure-my-life/references/incidents.md).
 
@@ -10,9 +14,7 @@ If you lost your phone tonight, could you still get into your email and bank acc
 
 [Download the skill ZIP](downloads/secure-my-life.zip?raw=1) or [preview the questions](skills/secure-my-life/references/questions.md).
 
-Review the files and [install the skill](#installation) in ChatGPT, Codex, Claude Code or another compatible assistant. Open a new, unshared chat. Use labels like "Bank A" and "Child 1." Never paste passwords, recovery codes, ID documents or account numbers.
-
-Paste this prompt.
+[Install the skill](#installation) in your AI assistant. Open an unshared chat and use labels like "Bank A" and "Child 1." Keep passwords, recovery codes, ID documents and account numbers out of chat. Paste this prompt.
 
 > Use secure-my-life to interview me about my household. Ask one question at a time. Show me all priorities before changing anything.
 
@@ -20,7 +22,7 @@ GitHub and spreadsheets are optional. You can do the interview without giving th
 
 ### Installation
 
-In [ChatGPT](https://help.openai.com/en/articles/20001066-skills-in-chatgpt), look under **Plugins > Skills > Add** for "Upload from your computer." Availability depends on your account and workspace.
+Review the files before installing. In [ChatGPT](https://help.openai.com/en/articles/20001066-skills-in-chatgpt), look under **Plugins > Skills > Add** for "Upload from your computer." Availability depends on your account and workspace.
 
 <details>
 <summary>Install in Codex, Claude Code or another assistant</summary>
@@ -44,7 +46,7 @@ For example, a household with three open items might see this plan.
 
 | Priority | What you found | Next step |
 |---|---|---|
-| First | Only one phone can receive email sign-in codes | Keep your inbox open while you test a second way to sign in |
+| First | Your bank and an old shopping account share a password | Give each account a unique password and turn on two-factor authentication where available |
 | Next | The bureau received your letter | Ask the bureau whether the freeze is in effect |
 | Later | Your TV shares what you watch | Check privacy settings on the TV and streaming player, then test playback |
 
@@ -58,13 +60,16 @@ The assistant asks who you look after and what you have permission to do for eac
 
 | You say | The assistant asks |
 |---|---|
-| "I use a password manager." | Could you open it without your phone? |
+| "I use a password manager." | Does it flag any passwords you still use on more than one site? |
+| "I'd recognize my kid's voice." | If they called asking for money, how would you verify it was them? |
 | "My AI assistant can read my drive." | Which files should it never be able to open? |
 | "I have a Login.gov account." | Have you used it to reach your own Social Security page? |
 | "My broker blocks transfers." | Does that include partial transfers? |
 | "My partner handles the bills." | Who could pay the next bill if your partner were unavailable? |
 
 The plan [recommends a password manager and a way to verify sign-ins](skills/secure-my-life/references/choosing-tools.md). For each choice, the assistant compares two options against your devices, budget and accessibility needs. That may mean keeping an authenticator you already use, especially if your bank requires its own app.
+
+The [account recovery check](skills/secure-my-life/references/accounts.md) asks a separate question. If you lost your phone tonight, could you still get into your email and bank account?
 
 <details>
 <summary>See the other topics and guides</summary>
@@ -120,9 +125,13 @@ The optional [offline helper](skills/secure-my-life/scripts/review.py) uses Pyth
 
 </details>
 
-## Why a personal risk officer?
+## Why I built this
 
-Wealthy families can hire a personal risk officer to spot problems that fall between providers. Suppose your bank lets you reset your password by email, but your email provider sends a code to your phone. If you lose that phone, you could lose access to both accounts.
+The [FBI has documented how criminals use AI](https://www.ic3.gov/psa/2024/psa241203) to imitate a family member's voice and ask for money. Criminals can also [remove safeguards from some AI models](https://internationalaisafetyreport.org/publication/2026-report-executive-summary). My concern going into 2027 is how little money or technical skill it could take to target thousands of families with scams that sound personal.
+
+I can't patch my bank's software. I can check which apps still have access to my accounts, set alerts for withdrawals and make sure a credit bureau followed through on a freeze request for each of my kids.
+
+Wealthy families can hire a personal risk officer to keep track of all of this. I wanted a way for anyone to work through it with an AI assistant and pick up where they left off a few weeks later.
 
 [See how five firms handle these risks](docs/service-comparison.md) and when to bring in a professional. The skill can't guarantee protection against loss. Check current official instructions before acting and consult qualified professionals for legal, tax, financial or security advice.
 
