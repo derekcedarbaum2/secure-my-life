@@ -22,6 +22,24 @@ Check automatic screen lock, sensitive notifications on the locked screen, enrol
 - **Travel.** Review [automatic Wi-Fi connections](https://support.apple.com/en-us/102480), nearby sharing visibility and lock-screen codes before departure.
 - **Retired devices.** Which old devices still receive codes or have access? Before a handoff, verify backup and replacement access. Follow the manufacturer's [unpairing](https://support.apple.com/en-us/102620) and [erase steps](https://consumer.ftc.gov/articles/how-remove-your-personal-information-you-get-rid-your-phone) with separate owner approval. If lost or stolen, use the incident route instead.
 
+## Check the firewall without breaking everyday tasks
+
+Ask which devices need to connect to this computer. Test the owner's usual tasks before changing settings. Record the original switches and required app exceptions privately. If a restricted tool disagrees with the host, verify the settings on the computer itself. Resolve discrepancies before making changes.
+
+### Personal computers
+
+- **Mac.** Open System Settings → Network → [Firewall](https://support.apple.com/en-gb/guide/mac-help/-mh11783/mac) → Options. Recommend enabling the firewall and stealth mode. Keep automatic access for built-in software when Apple sharing features matter. Recommend disabling automatic access for downloaded signed apps when the owner can review prompts. Explain that new apps may prompt for permission. Review existing exceptions separately.
+- **Block all incoming connections** prevents most other devices from starting connections to apps on the Mac. Ordinary browsing usually continues. Leave this option off when the owner needs AirDrop or other incoming services. Explain the tradeoff before enabling it.
+- **Sharing.** Review Remote Login, Screen Sharing, File Sharing, Remote Management and AirPlay Receiver. Disable only unused services with permission. An allowed firewall entry alone does not prove a service is running.
+- **Windows.** Check Domain, Private and Public in [Windows Security](https://support.microsoft.com/en-us/windows/security/windows-security/firewall-and-network-protection-in-the-windows-security-app). Use Public on untrusted networks. Review Remote Desktop and inbound exceptions. Leave managed computers to IT.
+- **Development.** For local previews, prefer the loopback address `127.0.0.1` or `::1`. Check the actual listening address. A rule for Python or Node can affect multiple projects. Ask about testing from phones before restricting access.
+
+### Verify the result
+
+Change one approved setting at a time. Read it back and repeat the baseline tests. Try a harmless AirDrop transfer with a trusted device and a normal development task, such as a Codex preview. If a task fails, isolate the change before adjusting permissions. Avoid broad exceptions.
+
+For [printers](home-network.md), check the queue, resolve the saved printer name and query the printer directly. Retry delayed discovery before blaming the firewall. Check paper and toner separately. Use IPP Validate-Job where supported to test job acceptance without printing. Only report physical output as verified after someone checks a printed page. Record any untested workflows.
+
 ## Shared devices and apps
 
 Ask **“Which apps or browser profiles can see private messages, money or work?”** Check separate OS sign-ins where available. Browser profiles alone offer little protection from another person using the same unlocked login.
